@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>料理塔防 Demo</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="wrap">
+    <div id="hud">
+      <span class="stat" id="gold">💰 120</span>
+      <span class="stat" id="lives">❤️ 10</span>
+      <span class="stat" id="wave">🍽️ 准备中</span>
+      <button id="startBtn">开饭！🍳</button>
+    </div>
+    <div id="canvasBox">
+      <canvas id="game"></canvas>
+      <div id="banner" class="hidden"></div>
+      <div id="overlay" class="hidden">
+        <div id="overlayCard">
+          <div id="overlayTitle"></div>
+          <div id="overlayDesc"></div>
+          <button id="restartBtn">再来一局 🔄</button>
+        </div>
+      </div>
+      <div id="toasts"></div>
+    </div>
+    <div id="towerBar"></div>
+    <div id="hint">提示：有些食材放在一起会发生奇妙的反应……🍳（右键/ESC 取消选择）</div>
+  </div>
+  <script src="js/config.js"></script>
+  <script src="js/grid.js"></script>
+  <script src="js/enemies.js"></script>
+  <script src="js/towers.js"></script>
+  <script src="js/effects.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
