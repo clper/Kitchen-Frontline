@@ -80,7 +80,6 @@ var TD = globalThis.TD = globalThis.TD || {};
     },
 
     update(s, dt) {
-      s.events = [];
       if (s.phase === 'WON' || s.phase === 'LOST') return s.events;
       s.time += dt;
 

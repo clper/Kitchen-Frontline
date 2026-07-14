@@ -84,6 +84,7 @@ var TD = globalThis.TD = globalThis.TD || {};
       time += dt;
       const events = TD.game.update(state, dt);
       handleEvents(events);
+      state.events = [];
       TD.fx.update(dt);
       TD.render.draw(state, time);
       TD.ui.sync(state);
