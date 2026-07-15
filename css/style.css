@@ -16,6 +16,16 @@ body {
   box-shadow: 0 4px 0 #c96a00; transition: transform 0.1s; }
 #startBtn:hover { transform: translateY(-2px); }
 #startBtn:active { transform: translateY(2px); box-shadow: 0 1px 0 #c96a00; }
+#pauseBtn { font-size: 18px; padding: 8px 18px; border: none; border-radius: 999px;
+  background: linear-gradient(#7fa7d8, #4a6fa5); color: #fff; font-weight: 700; cursor: pointer;
+  box-shadow: 0 4px 0 #33507a; transition: transform 0.1s; }
+#pauseBtn:hover { transform: translateY(-2px); }
+#pauseBtn:active { transform: translateY(2px); box-shadow: 0 1px 0 #33507a; }
+#pauseMask { position: absolute; inset: 0; background: rgba(20,12,6,0.6);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  font-size: 42px; font-weight: 800; color: #ffe9c9; text-shadow: 0 4px 12px rgba(0,0,0,0.6); }
+#pauseMask span { font-size: 15px; font-weight: 600; opacity: 0.7; }
+#pauseMask.hidden { display: none; }
 #canvasBox { position: relative; border-radius: 14px; overflow: hidden; box-shadow: 0 16px 48px rgba(0,0,0,0.5); }
 canvas { display: block; }
 #towerBar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; width: 768px; max-width: 100%; }

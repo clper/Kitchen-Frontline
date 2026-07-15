@@ -2,7 +2,15 @@ var TD = globalThis.TD = globalThis.TD || {};
 
 (function () {
   const cfg = TD.config;
-  let state, last = 0, time = 0, paused = false;
+  let state, last = 0, time = 0, paused = false, manualPause = false;
+
+  // 生效暂停 = 手动暂停 或 页面隐藏；手动暂停切回标签页也不自动恢复
+  function applyPause() {
+    paused = manualPause || document.hidden;
+    document.getElementById('pauseBtn').textContent = manualPause ? '▶ 继续' : '⏸ 暂停';
+    document.getElementById('pauseMask').classList.toggle('hidden', !manualPause);
+  }
+  function togglePause() { manualPause = !manualPause; applyPause(); }
 
   function newGame() {
     state = TD.game.create();
@@ -10,6 +18,8 @@ var TD = globalThis.TD = globalThis.TD || {};
     TD.fx.reset();
     TD.ui.setState(state);
     TD.ui.hideOverlay();
+    manualPause = false;
+    applyPause();
     TD.ui.sync(state);
     TD.ui.banner('布置厨房，迎接饿货！');
   }
@@ -119,11 +129,16 @@ var TD = globalThis.TD = globalThis.TD || {};
     requestAnimationFrame(loop);
   }
 
-  document.addEventListener('visibilitychange', () => { paused = document.hidden; });
+  document.addEventListener('visibilitychange', applyPause);
 
   window.addEventListener('load', () => {
     TD.render.init(document.getElementById('game'));
     TD.ui.init(newGame);
+    const pb = document.getElementById('pauseBtn');
+    pb.onclick = () => { togglePause(); pb.blur(); };   // blur 防止空格键重复触发按钮
+    document.addEventListener('keydown', ev => {
+      if (ev.code === 'Space') { ev.preventDefault(); togglePause(); }
+    });
     newGame();
     requestAnimationFrame(loop);
   });

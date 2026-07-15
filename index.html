@@ -12,10 +12,12 @@
       <span class="stat" id="lives">❤️ 10</span>
       <span class="stat" id="wave">🍽️ 准备中</span>
       <button id="startBtn">开饭！🍳</button>
+      <button id="pauseBtn" title="暂停/继续（空格）">⏸ 暂停</button>
     </div>
     <div id="canvasBox">
       <canvas id="game"></canvas>
       <div id="banner" class="hidden"></div>
+      <div id="pauseMask" class="hidden">⏸ 已暂停<span>按 空格 或点 ▶ 继续</span></div>
       <div id="overlay" class="hidden">
         <div id="overlayCard">
           <div id="overlayTitle"></div>
@@ -26,7 +28,7 @@
       <div id="toasts"></div>
     </div>
     <div id="towerBar"></div>
-    <div id="hint">提示：有些食材放在一起会发生奇妙的反应……🍳（右键/ESC 取消选择）</div>
+    <div id="hint">提示：有些食材放在一起会发生奇妙的反应……🍳（右键/ESC 取消选择，空格暂停）</div>
   </div>
   <script src="js/config.js"></script>
   <script src="js/grid.js"></script>
