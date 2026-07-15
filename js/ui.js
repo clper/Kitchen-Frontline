@@ -11,6 +11,8 @@ var TD = globalThis.TD = globalThis.TD || {};
       this.state = s;
       TD.uiState.selectedType = null; TD.uiState.hoverCell = null;
       this.selectTower(null);
+      this.hideDraft();
+      this.rebuildBar();
       this.refreshBar();
     },
 
@@ -29,28 +31,7 @@ var TD = globalThis.TD = globalThis.TD || {};
     },
 
     init(onRestart) {
-      // 塔栏卡片
-      const bar = $('towerBar');
-      bar.innerHTML = '';
-      for (const [key, d] of Object.entries(cfg.TOWERS)) {
-        const btn = document.createElement('button');
-        btn.className = 'towerCard';
-        btn.dataset.type = key;
-        btn.innerHTML =
-          '<span class="emoji">' + d.emoji + '</span>' +
-          '<span class="tname">' + d.name + '</span>' +
-          '<span class="cost">💰' + d.cost + '</span>';
-        btn.onclick = () => {
-          if (this.state.gold < d.cost) { // 买不起：抖一下
-            btn.classList.remove('shake'); void btn.offsetWidth; btn.classList.add('shake');
-            return;
-          }
-          this.selectTower(null);   // 选卡时取消塔选中
-          TD.uiState.selectedType = TD.uiState.selectedType === key ? null : key;
-          this.refreshBar();
-        };
-        bar.appendChild(btn);
-      }
+      this.rebuildBar();
 
       // 画布交互
       const canvas = $('game');
@@ -92,17 +73,64 @@ var TD = globalThis.TD = globalThis.TD || {};
         $('sellBtn').blur();   // 防止空格键（暂停快捷键）误触发按钮
       };
       $('startBtn').onclick = () => TD.game.skipPrep(this.state);
+      $('draftSkip').onclick = () => TD.game.skipDraft(this.state);
       $('restartBtn').onclick = onRestart;
+    },
+
+    // 塔栏只显示已解锁食材；解锁/折扣变化后重建
+    rebuildBar() {
+      if (!this.state) return;
+      const bar = $('towerBar');
+      bar.innerHTML = '';
+      for (const key of this.state.unlocked) {
+        const d = cfg.TOWERS[key];
+        const btn = document.createElement('button');
+        btn.className = 'towerCard';
+        btn.dataset.type = key;
+        btn.innerHTML =
+          '<span class="emoji">' + d.emoji + '</span>' +
+          '<span class="tname">' + d.name + '</span>' +
+          '<span class="cost">💰' + TD.game.costOf(this.state, key) + '</span>';
+        btn.onclick = () => {
+          if (this.state.gold < TD.game.costOf(this.state, key)) {
+            btn.classList.remove('shake'); void btn.offsetWidth; btn.classList.add('shake');
+            return;
+          }
+          this.selectTower(null);
+          TD.uiState.selectedType = TD.uiState.selectedType === key ? null : key;
+          this.refreshBar();
+        };
+        bar.appendChild(btn);
+      }
+      this.refreshBar();
     },
 
     refreshBar() {
       if (!this.state) return;
       document.querySelectorAll('.towerCard').forEach(b => {
-        const d = cfg.TOWERS[b.dataset.type];
         b.classList.toggle('selected', TD.uiState.selectedType === b.dataset.type);
-        b.classList.toggle('disabled', this.state.gold < d.cost);
+        b.classList.toggle('disabled', this.state.gold < TD.game.costOf(this.state, b.dataset.type));
       });
     },
+
+    showDraft(options) {
+      const box = $('draftCards');
+      box.innerHTML = '';
+      const RTAG = { common: '普通', rare: '稀有', legend: '传说' };
+      options.forEach((c, i) => {
+        const el = document.createElement('div');
+        el.className = 'draftCard ' + c.rarity;
+        el.innerHTML =
+          '<span class="dTag">' + RTAG[c.rarity] + '</span>' +
+          '<span class="dEmoji">' + c.emoji + '</span>' +
+          '<span class="dName">' + c.name + '</span>' +
+          '<span class="dDesc">' + c.desc + '</span>';
+        el.onclick = () => TD.game.pickCard(this.state, i);
+        box.appendChild(el);
+      });
+      $('draftOverlay').classList.remove('hidden');
+    },
+    hideDraft() { $('draftOverlay').classList.add('hidden'); },
 
     sync(s) {
       $('gold').textContent = '💰 ' + Math.floor(s.gold);

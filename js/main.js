@@ -75,6 +75,19 @@ var TD = globalThis.TD = globalThis.TD || {};
         case 'leak': TD.fx.addShake(5, 0.2); break;
         case 'wavestart': TD.ui.banner('第 ' + ev.n + ' / ' + ev.total + ' 波 开饭！'); break;
         case 'prep': TD.ui.banner('这波守住了！布置一下厨房吧'); break;
+        case 'draft': TD.ui.showDraft(ev.options); break;
+        case 'pick': {
+          TD.ui.hideDraft();
+          TD.ui.rebuildBar();
+          if (ev.skipped) TD.ui.toast('🃏 跳过，+' + ev.gold + ' 💰');
+          else TD.ui.toast((ev.card.rarity === 'legend' ? '✨ 传说！' : '🃏 ') + '获得：' + ev.card.emoji + ' ' + ev.card.name,
+                           ev.card.rarity === 'legend' ? 'gold' : '');
+          if (ev.card && ev.card.rarity === 'legend') {
+            const cv = document.getElementById('game');
+            for (let i = 0; i < 3; i++) TD.fx.burst(cv.width / 2, cv.height / 3, 'confetti', 40);
+          }
+          break;
+        }
         case 'won':
           TD.fx.burst(canvas.width / 2, canvas.height / 2, 'confetti', 120);
           TD.ui.gameOver(true);
