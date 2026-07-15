@@ -37,4 +37,29 @@
   test('初始金币买得起最便宜的反应组合（油+辣椒）', () => {
     assert(cfg.START_GOLD >= cfg.TOWERS.oil.cost + cfg.TOWERS.chili.cost);
   });
+  test('20 种食材塔且字段齐全', () => {
+    assertEq(Object.keys(cfg.TOWERS).length, 20);
+    for (const [k, d] of Object.entries(cfg.TOWERS))
+      assert(d.name && d.emoji && d.cost > 0 && d.cls && d.color, k + ' 字段不全');
+  });
+  test('16 个配方：id 唯一、4 隐藏、1 传说、combo 引用合法', () => {
+    assertEq(cfg.RECIPES.length, 16);
+    assertEq(new Set(cfg.RECIPES.map(r => r.id)).size, 16);
+    assertEq(cfg.RECIPES.filter(r => r.hidden).length, 4);
+    assertEq(cfg.RECIPES.filter(r => r.legend).length, 1);
+  });
+  test('每种食材至少参与 1 个配方', () => {
+    const used = new Set(cfg.RECIPES.flatMap(r => r.combo));
+    for (const k of Object.keys(cfg.TOWERS)) assert(used.has(k), k + ' 没有任何配方');
+  });
+  test('7 种敌人；波表 10 波且引用合法；小面包不直接出现在波表', () => {
+    assertEq(Object.keys(cfg.ENEMIES).length, 7);
+    assertEq(cfg.WAVES.length, 10);
+    for (const w of cfg.WAVES) for (const e of w.entries) {
+      assert(cfg.ENEMIES[e.type], e.type + ' 未定义');
+      assert(e.type !== 'bun', '小面包只能由汉堡分裂产生');
+    }
+    assertEq(cfg.ENEMIES.burger.split.type, 'bun');
+    assert(cfg.ENEMIES.boss.immune.includes('decoy') && cfg.ENEMIES.boss.immune.includes('knock'));
+  });
 })();
