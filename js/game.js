@@ -178,8 +178,17 @@ var TD = globalThis.TD = globalThis.TD || {};
     },
 
     onKill(s, e) {
-      s.gold += e.gold;
-      this.emit(s, { type: 'kill', x: e.x, y: e.y, gold: e.gold, enemyType: e.type });
+      let gold = e.gold;
+      for (const t of s.towers) {
+        const d = cfg.TOWERS[t.type];
+        if (!d.aura || !d.aura.goldDouble) continue;
+        const c = TD.grid.center(t.col, t.row);
+        if (Math.hypot(e.x - c.x, e.y - c.y) > d.aura.range * cfg.TILE) continue;
+        const chance = Math.min(0.9, d.aura.goldDouble * (t.eff && t.eff.goldDoubleMult || 1));
+        if (this.rng() < chance) { gold *= 2; break; }
+      }
+      s.gold += gold;
+      this.emit(s, { type: 'kill', x: e.x, y: e.y, gold, enemyType: e.type });
     },
 
     update(s, dt) {
@@ -200,6 +209,7 @@ var TD = globalThis.TD = globalThis.TD || {};
       this.updateEnemies(s, dt);
       if (s.phase === 'LOST') return s.events;
       this.updateTowers(s, dt);
+      this.updateKnocks(s, dt);
       this.updateReactions(s, dt);
       this.updateProjectiles(s, dt);
       s.enemies = s.enemies.filter(e => !e.dead && !e.leaked);
@@ -222,6 +232,20 @@ var TD = globalThis.TD = globalThis.TD || {};
         }
         if (e.hitSlowT > 0) { e.hitSlowT -= dt; e.slow = Math.min(e.slow, e.hitSlowMult); }
         if (e.abT > 0) e.abT -= dt;
+        // 诱饵（糖）：每敌人每塔一次
+        if (!TD.enemies.isImmune(e, 'decoy') && e.holdT <= 0) {
+          for (const t of s.towers) {
+            if (!t.eff || !t.eff.decoy || e.eaten[t.id]) continue;
+            const c = TD.grid.center(t.col, t.row);
+            if (Math.hypot(e.x - c.x, e.y - c.y) > t.eff.decoy.range * cfg.TILE) continue;
+            e.eaten[t.id] = true;
+            e.holdT = t.eff.decoy.hold * (t.eff.decoy.holdMult || 1);
+            if (t.eff.decoy.holdCorrode)
+              this.applyOnHit(s, e, [{ kind: 'corrode', dps: t.eff.decoy.holdCorrode.dps, time: t.eff.decoy.holdCorrode.time }]);
+            this.emit(s, { type: 'decoy', x: e.x, y: e.y });
+            break;
+          }
+        }
         e.flash = Math.max(0, e.flash - dt);
       }
     },
@@ -273,6 +297,23 @@ var TD = globalThis.TD = globalThis.TD || {};
                splashPx: (atk.splash || 0) * (atk.splashMult || 1) * cfg.TILE,
                bounce: atk.bounce || 0, bounceDecay: atk.bounceDecay || 0.7,
                onHit: this.onHitList(atk), hitIds: [] };
+    },
+
+    updateKnocks(s, dt) {
+      for (const t of s.towers) {
+        if (!t.eff || !t.eff.knock) continue;
+        if (!this.tick(s, 'knock:' + t.id, t.eff.knock.interval, dt, false)) continue;
+        const c = TD.grid.center(t.col, t.row);
+        let any = false;
+        for (const e of s.enemies) {
+          if (e.dead || e.leaked || TD.enemies.isImmune(e, 'knock')) continue;
+          if (Math.hypot(e.x - c.x, e.y - c.y) > t.eff.knock.range * cfg.TILE) continue;
+          TD.enemies.moveBack(e, t.eff.knock.dist, s.waypoints);
+          if (t.eff.knock.damage) this.dealDamage(s, e, t.eff.knock.damage, {});
+          any = true;
+        }
+        if (any) this.emit(s, { type: 'knock', x: c.x, y: c.y });
+      }
     },
 
     updateReactions(s, dt) {
@@ -359,6 +400,25 @@ var TD = globalThis.TD = globalThis.TD || {};
       if (s.waveIndex >= cfg.WAVES.length - 1) { s.phase = 'WON'; this.emit(s, { type: 'won' }); }
       else { s.phase = 'PREP'; s.prepLeft = cfg.PREP_TIME; this.emit(s, { type: 'prep', next: s.waveIndex + 2 }); }
     },
-    onWaveCleared(s) {},   // Task 5 实现
+    onWaveCleared(s) {
+      for (const t of s.towers) {
+        if (t.eff && t.eff.income) {
+          const amt = t.eff.income.perWave * (t.eff.income.incomeMult || 1);
+          s.gold += amt;
+          const c = TD.grid.center(t.col, t.row);
+          this.emit(s, { type: 'income', x: c.x, y: c.y, amount: amt });
+        }
+      }
+      // 回血：多个牛奶不叠加，取最短周期与最大量各一次
+      const milks = s.towers.filter(t => t.eff && t.eff.heal);
+      if (milks.length) {
+        const every = Math.min(...milks.map(t => t.eff.heal.every));
+        const amount = Math.max(...milks.map(t => t.eff.heal.amount));
+        if (s.wavesCleared % every === 0 && s.leaks > 0) {
+          s.leaks = Math.max(0, s.leaks - amount);
+          this.emit(s, { type: 'heal', amount });
+        }
+      }
+    },
   };
 })();
