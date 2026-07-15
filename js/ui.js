@@ -47,7 +47,7 @@ var TD = globalThis.TD = globalThis.TD || {};
         if (!cell) return;
         if (sel) {   // 手里有卡：摆塔
           if (TD.game.buyTower(this.state, sel, cell.col, cell.row)) {
-            if (this.state.gold < cfg.TOWERS[sel].cost) TD.uiState.selectedType = null; // 买不起下一座就自动取消
+            if (this.state.gold < TD.game.costOf(this.state, sel)) TD.uiState.selectedType = null; // 买不起下一座就自动取消
             this.refreshBar();
           }
           return;
