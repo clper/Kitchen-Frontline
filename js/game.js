@@ -2,15 +2,17 @@ var TD = globalThis.TD = globalThis.TD || {};
 
 (function () {
   const cfg = TD.config;
+  const recipeById = id => cfg.RECIPES.find(r => r.id === id);
+
   TD.game = {
+    rng: Math.random, // 游戏逻辑内随机统一入口（测试可注入）
+
     create() {
       return {
         gold: cfg.START_GOLD, leaks: 0, phase: 'PREP', prepLeft: cfg.PREP_TIME,
-        waveIndex: -1, time: 0, nextId: 1,
+        waveIndex: -1, wavesCleared: 0, time: 0, nextId: 1,
         towers: [], enemies: [], projectiles: [], gooZones: [],
-        reactions: { stirfries: [], goos: [], cakes: [] },
-        stirfryTimers: {}, cakeGoldTimers: {},
-        discovered: { stirfry: false, goo: false, cake: false },
+        reactions: [], timers: {}, discovered: {},
         spawnQueue: [], events: [],
         waypoints: TD.enemies.buildWaypoints(),
       };
@@ -31,38 +33,59 @@ var TD = globalThis.TD = globalThis.TD || {};
 
     recomputeReactions(s) {
       s.reactions = TD.towers.detectReactions(s.towers);
-      // 勾芡区（以面粉塔为圆心）
-      s.gooZones = s.reactions.goos.map(g => {
-        const t = s.towers.find(t => t.id === g.flourId);
+      this.computeEff(s);
+      // 勾芡区（zone 类配方）
+      s.gooZones = [];
+      for (const inst of s.reactions) {
+        const r = recipeById(inst.recipeId);
+        if (r.type !== 'zone') continue;
+        const t = s.towers.find(t => t.id === inst.anchorId);
         const c = TD.grid.center(t.col, t.row);
-        return { x: c.x, y: c.y, radius: cfg.REACTIONS.goo.radius * cfg.TILE };
-      });
-      // 蛋糕攻速 buff（成员除外）
-      for (const t of s.towers) t.rateMult = 1;
-      for (const cake of s.reactions.cakes) {
-        const members = cake.ids.map(id => s.towers.find(t => t.id === id));
-        for (const t of s.towers) {
-          if (cake.ids.includes(t.id)) continue;
-          const c = TD.grid.center(t.col, t.row);
-          const near = members.some(m => {
-            const mc = TD.grid.center(m.col, m.row);
-            return Math.hypot(mc.x - c.x, mc.y - c.y) <= cfg.REACTIONS.cake.buffRadius * cfg.TILE;
-          });
-          if (near) t.rateMult = cfg.REACTIONS.cake.rateMult;
-        }
+        s.gooZones.push({ x: c.x, y: c.y, radius: r.params.radius * cfg.TILE, slowMult: r.params.slowMult });
       }
-      // 首次发现配方 → 事件（每种只发一次）
-      const listName = { stirfry: 'stirfries', goo: 'goos', cake: 'cakes' };
-      for (const key of ['stirfry', 'goo', 'cake']) {
-        if (!s.discovered[key] && s.reactions[listName[key]].length > 0) {
-          s.discovered[key] = true;
-          this.emit(s, { type: 'discover', recipe: key });
-        }
+      // 配方发现事件（每配方一次）
+      for (const inst of s.reactions) {
+        if (s.discovered[inst.recipeId]) continue;
+        s.discovered[inst.recipeId] = true;
+        const r = recipeById(inst.recipeId);
+        this.emit(s, { type: 'discover', recipe: r.id, name: r.name, emoji: r.emoji,
+                       hidden: !!r.hidden, legend: !!r.legend });
       }
     },
 
-    skipPrep(s) { if (s.phase === 'PREP') this.startWave(s); },
+    // 有效属性：基础定义克隆 → 修饰配方（Task 3 扩展）→ 光环/蛋糕
+    computeEff(s) {
+      for (const t of s.towers) {
+        const d = cfg.TOWERS[t.type];
+        t.eff = {
+          attack: d.attack ? JSON.parse(JSON.stringify(d.attack)) : null,
+          decoy: d.decoy ? { ...d.decoy } : null,
+          knock: d.knock ? { ...d.knock } : null,
+          income: d.income ? { ...d.income } : null,
+          heal: d.heal ? { ...d.heal } : null,
+          rateMult: 1, dmgMult: 1,
+        };
+      }
+      this.applyModifiers(s);   // Task 3 实现，本任务为空壳
+      // 蛋糕类 buff（成员除外，多蛋糕取最大值）
+      for (const inst of s.reactions) {
+        const r = recipeById(inst.recipeId);
+        if (r.type !== 'cakeBuff') continue;
+        const members = inst.ids.map(id => s.towers.find(t => t.id === id));
+        for (const t of s.towers) {
+          if (inst.ids.includes(t.id)) continue;
+          const c = TD.grid.center(t.col, t.row);
+          const near = members.some(m => {
+            const mc = TD.grid.center(m.col, m.row);
+            return Math.hypot(mc.x - c.x, mc.y - c.y) <= r.params.buffRadius * cfg.TILE;
+          });
+          if (near) t.eff.rateMult = Math.max(t.eff.rateMult, r.params.rateMult);
+        }
+      }
+    },
+    applyModifiers(s) {},   // Task 3 实现
 
+    skipPrep(s) { if (s.phase === 'PREP') this.startWave(s); },
     startWave(s) {
       s.waveIndex++;
       s.phase = 'COMBAT';
@@ -74,6 +97,23 @@ var TD = globalThis.TD = globalThis.TD || {};
       this.emit(s, { type: 'wavestart', n: s.waveIndex + 1, total: cfg.WAVES.length });
     },
 
+    // 周期计时器：到点返回 true 并重置；startFull=true 表示首个周期也要等满
+    tick(s, key, interval, dt, startFull) {
+      if (s.timers[key] === undefined) s.timers[key] = startFull ? interval : 0;
+      s.timers[key] -= dt;
+      if (s.timers[key] > 0) return false;
+      s.timers[key] = interval;
+      return true;
+    },
+
+    // 伤害统一入口（Task 4 加入护甲/破防）；opts.pierce 无视护甲
+    dealDamage(s, e, dmg, opts) {
+      if (e.dead || e.leaked) return false;
+      const died = TD.enemies.hit(e, dmg);
+      if (died) this.onKill(s, e);
+      return died;
+    },
+
     onKill(s, e) {
       s.gold += e.gold;
       this.emit(s, { type: 'kill', x: e.x, y: e.y, gold: e.gold, enemyType: e.type });
@@ -82,105 +122,125 @@ var TD = globalThis.TD = globalThis.TD || {};
     update(s, dt) {
       if (s.phase === 'WON' || s.phase === 'LOST') return s.events;
       s.time += dt;
-
       if (s.phase === 'PREP') {
         s.prepLeft -= dt;
         if (s.prepLeft <= 0) this.startWave(s);
         return s.events;
       }
-
-      // 出怪
       while (s.spawnQueue.length && s.spawnQueue[0].at <= s.time) {
         const q = s.spawnQueue.shift();
         const e = TD.enemies.make(q.type, s.nextId++);
         e.x = s.waypoints[0].x; e.y = s.waypoints[0].y;
         s.enemies.push(e);
       }
+      this.updateStatuses(s, dt);
+      this.updateEnemies(s, dt);
+      if (s.phase === 'LOST') return s.events;
+      this.updateTowers(s, dt);
+      this.updateReactions(s, dt);
+      this.updateProjectiles(s, dt);
+      s.enemies = s.enemies.filter(e => !e.dead && !e.leaked);
+      this.checkWaveEnd(s);
+      return s.events;
+    },
 
-      // 减速场重算（勾芡区 + 冰塔光环）
+    // 每帧重算减速；持续时间类状态在此衰减（Task 4/5 扩展）
+    updateStatuses(s, dt) {
       for (const e of s.enemies) {
         e.slow = 1;
         for (const z of s.gooZones)
-          if (Math.hypot(e.x - z.x, e.y - z.y) <= z.radius)
-            e.slow = Math.min(e.slow, cfg.REACTIONS.goo.slowMult);
+          if (Math.hypot(e.x - z.x, e.y - z.y) <= z.radius) e.slow = Math.min(e.slow, z.slowMult);
         for (const t of s.towers) {
-          if (t.type !== 'ice') continue;
-          const d = cfg.TOWERS.ice, c = TD.grid.center(t.col, t.row);
-          if (Math.hypot(e.x - c.x, e.y - c.y) <= d.range * cfg.TILE)
-            e.slow = Math.min(e.slow, d.slowMult);
+          const d = cfg.TOWERS[t.type];
+          if (!d.aura || !d.aura.slowMult) continue;
+          const c = TD.grid.center(t.col, t.row);
+          if (Math.hypot(e.x - c.x, e.y - c.y) <= d.aura.range * cfg.TILE)
+            e.slow = Math.min(e.slow, d.aura.slowMult);
         }
+        e.flash = Math.max(0, e.flash - dt);
       }
+    },
 
-      // 敌人：灼烧 → 移动 → 漏怪
+    updateEnemies(s, dt) {
       for (const e of s.enemies) {
         if (e.dead || e.leaked) continue;
         if (e.burnTime > 0) {
           e.burnTime -= dt;
-          if (TD.enemies.hit(e, e.burnDps * dt)) { this.onKill(s, e); continue; }
+          if (this.dealDamage(s, e, e.burnDps * dt, { pierce: true })) continue;
+        }
+        if (e.frozenT > 0 || e.holdT > 0) {   // 冻结/诱饵持有：不移动
+          e.frozenT = Math.max(0, e.frozenT - dt);
+          e.holdT = Math.max(0, e.holdT - dt);
+          continue;
         }
         TD.enemies.advance(e, dt, s.waypoints);
-        e.flash = Math.max(0, e.flash - dt);
         if (e.leaked) {
           s.leaks++;
           this.emit(s, { type: 'leak', leaks: s.leaks });
-          if (s.leaks >= cfg.LEAK_LIMIT) {
-            s.phase = 'LOST';
-            this.emit(s, { type: 'lost' });
-            return s.events;
-          }
+          if (s.leaks >= cfg.LEAK_LIMIT) { s.phase = 'LOST'; this.emit(s, { type: 'lost' }); return; }
         }
       }
+    },
 
-      // 普通塔攻击（辣椒/蛋 发射子弹）
+    updateTowers(s, dt) {
       for (const t of s.towers) {
-        const d = cfg.TOWERS[t.type];
-        if (!d.fireRate || !d.damage) continue;
+        const atk = t.eff && t.eff.attack;
+        if (!atk || !atk.rate || !atk.damage) continue;
         t.cooldown -= dt;
         if (t.cooldown > 0) continue;
         const c = TD.grid.center(t.col, t.row);
-        const target = TD.towers.acquireTarget(t, s.enemies, d.range * cfg.TILE, c.x, c.y);
+        const target = TD.towers.acquireTarget(t, s.enemies, atk.range * cfg.TILE, c.x, c.y);
         if (!target) continue;
-        t.cooldown = 1 / (d.fireRate * t.rateMult);
-        s.projectiles.push({ x: c.x, y: c.y, targetId: target.id, speed: 420, damage: d.damage, kind: t.type });
+        t.cooldown = 1 / (atk.rate * t.eff.rateMult);
+        s.projectiles.push(this.makeProjectile(s, t, c, target));
         this.emit(s, { type: 'shot', x: c.x, y: c.y, kind: t.type });
       }
+    },
+    // Task 4 扩展 splash/bounce/onHit 的填充
+    makeProjectile(s, t, c, target) {
+      const atk = t.eff.attack;
+      return { x: c.x, y: c.y, targetId: target.id, speed: 420, kind: t.type,
+               damage: atk.damage * t.eff.dmgMult,
+               splashPx: 0, bounce: 0, bounceDecay: 1, onHit: [], hitIds: [] };
+    },
 
-      // 爆炒：火源油塔定期喷火（范围伤害 + 灼烧）
-      const R = cfg.REACTIONS.stirfry;
-      for (const sf of s.reactions.stirfries) {
-        const oil = s.towers.find(t => t.id === sf.oilId);
-        if (!oil) continue;
-        s.stirfryTimers[oil.id] = (s.stirfryTimers[oil.id] || 0) - dt * oil.rateMult;
-        if (s.stirfryTimers[oil.id] > 0) continue;
-        const c = TD.grid.center(oil.col, oil.row);
-        const target = TD.towers.acquireTarget(oil, s.enemies, R.range * cfg.TILE, c.x, c.y);
-        if (!target) continue;
-        s.stirfryTimers[oil.id] = R.interval;
-        for (const e of s.enemies) {
-          if (e.dead || e.leaked) continue;
-          if (Math.hypot(e.x - target.x, e.y - target.y) <= R.radius * cfg.TILE) {
-            e.burnTime = R.burnTime; e.burnDps = R.burnDps;
-            if (TD.enemies.hit(e, R.burst)) this.onKill(s, e);
+    updateReactions(s, dt) {
+      for (const inst of s.reactions) {
+        const r = recipeById(inst.recipeId), p = r.params;
+        const key = r.id + ':' + inst.anchorId;
+        const anchor = s.towers.find(t => t.id === inst.anchorId);
+        if (!anchor) continue;
+        const c = TD.grid.center(anchor.col, anchor.row);
+        switch (r.type) {
+          case 'flame': {
+            s.timers[key] = (s.timers[key] || 0) - dt * anchor.eff.rateMult;
+            if (s.timers[key] > 0) break;
+            const target = TD.towers.acquireTarget(anchor, s.enemies, p.range * cfg.TILE, c.x, c.y);
+            if (!target) break;
+            s.timers[key] = p.interval;
+            for (const e of s.enemies) {
+              if (e.dead || e.leaked) continue;
+              if (Math.hypot(e.x - target.x, e.y - target.y) <= p.radius * cfg.TILE) {
+                e.burnTime = p.burnTime; e.burnDps = p.burnDps;
+                this.dealDamage(s, e, p.burst, {});
+              }
+            }
+            this.emit(s, { type: 'flame', x: c.x, y: c.y, tx: target.x, ty: target.y });
+            break;
           }
-        }
-        this.emit(s, { type: 'flame', x: c.x, y: c.y, tx: target.x, ty: target.y });
-      }
-
-      // 蛋糕产金
-      const CK = cfg.REACTIONS.cake;
-      for (const cake of s.reactions.cakes) {
-        const key = cake.ids.join('-');
-        s.cakeGoldTimers[key] = (s.cakeGoldTimers[key] === undefined ? CK.goldInterval : s.cakeGoldTimers[key]) - dt;
-        if (s.cakeGoldTimers[key] <= 0) {
-          s.cakeGoldTimers[key] = CK.goldInterval;
-          s.gold += CK.goldAmount;
-          const t0 = s.towers.find(t => t.id === cake.ids[0]);
-          const c = TD.grid.center(t0.col, t0.row);
-          this.emit(s, { type: 'cakeGold', x: c.x, y: c.y, amount: CK.goldAmount });
+          case 'cakeBuff': {
+            if (this.tick(s, key, p.goldInterval, dt, true)) {
+              s.gold += p.goldAmount;
+              this.emit(s, { type: 'cakeGold', x: c.x, y: c.y, amount: p.goldAmount });
+            }
+            break;
+          }
+          // volley/freeze/pizza/hotpot 由 Task 6 加入；zone/modifier 无逐帧行为
         }
       }
+    },
 
-      // 子弹追踪
+    updateProjectiles(s, dt) {
       for (const p of s.projectiles) {
         const target = s.enemies.find(e => e.id === p.targetId);
         if (!target || target.dead || target.leaked) { p.done = true; continue; }
@@ -188,23 +248,24 @@ var TD = globalThis.TD = globalThis.TD || {};
         const step = p.speed * dt;
         if (len <= step + target.radius) {
           p.done = true;
-          this.emit(s, { type: 'hit', x: target.x, y: target.y, kind: p.kind });
-          if (TD.enemies.hit(target, p.damage)) this.onKill(s, target);
+          this.impact(s, p, target);
         } else { p.x += dx / len * step; p.y += dy / len * step; }
       }
       s.projectiles = s.projectiles.filter(p => !p.done);
-
-      // 清场 & 波次推进
-      s.enemies = s.enemies.filter(e => !e.dead && !e.leaked);
-      if (!s.spawnQueue.length && !s.enemies.length) {
-        if (s.waveIndex >= cfg.WAVES.length - 1) {
-          s.phase = 'WON'; this.emit(s, { type: 'won' });
-        } else {
-          s.phase = 'PREP'; s.prepLeft = cfg.PREP_TIME;
-          this.emit(s, { type: 'prep', next: s.waveIndex + 2 });
-        }
-      }
-      return s.events;
     },
+    // Task 4 扩展溅射/弹跳/onHit
+    impact(s, p, target) {
+      this.emit(s, { type: 'hit', x: target.x, y: target.y, kind: p.kind });
+      this.dealDamage(s, target, p.damage, {});
+    },
+
+    checkWaveEnd(s) {
+      if (s.phase !== 'COMBAT' || s.spawnQueue.length || s.enemies.length) return;
+      s.wavesCleared++;
+      this.onWaveCleared(s);   // Task 5 实现产金/回血
+      if (s.waveIndex >= cfg.WAVES.length - 1) { s.phase = 'WON'; this.emit(s, { type: 'won' }); }
+      else { s.phase = 'PREP'; s.prepLeft = cfg.PREP_TIME; this.emit(s, { type: 'prep', next: s.waveIndex + 2 }); }
+    },
+    onWaveCleared(s) {},   // Task 5 实现
   };
 })();

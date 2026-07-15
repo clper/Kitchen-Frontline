@@ -4,12 +4,6 @@ var TD = globalThis.TD = globalThis.TD || {};
   const cfg = TD.config;
   let state, last = 0, time = 0, paused = false;
 
-  const RECIPE_INFO = {
-    stirfry: { emoji: '🔥', text: '发现新配方：爆炒！油遇辣椒，火力全开！' },
-    goo:     { emoji: '🥣', text: '发现新配方：勾芡！面粉加冰，黏住饿货！' },
-    cake:    { emoji: '🎂', text: '隐藏配方达成：蛋糕！周围食材士气大振，还会产金币！' },
-  };
-
   function newGame() {
     state = TD.game.create();
     TD._state = state; // 调试入口
@@ -33,11 +27,14 @@ var TD = globalThis.TD = globalThis.TD || {};
           break;
         }
         case 'discover': {
-          const info = RECIPE_INFO[ev.recipe];
-          TD.ui.toast(info.emoji + ' ' + info.text, ev.recipe === 'cake' ? 'gold' : '');
-          if (ev.recipe === 'cake') {
-            for (let i = 0; i < 3; i++) TD.fx.burst(canvas.width / 2, canvas.height / 3, 'confetti', 40);
-            TD.fx.addShake(4, 0.25);
+          const text = ev.hidden
+            ? `${ev.emoji} 隐藏配方达成：${ev.name}！`
+            : `${ev.emoji} 发现新配方：${ev.name}！`;
+          TD.ui.toast(text, ev.hidden ? 'gold' : '');
+          if (ev.hidden) {
+            const n = ev.legend ? 6 : 3;
+            for (let i = 0; i < n; i++) TD.fx.burst(canvas.width / 2, canvas.height / 3, 'confetti', 40);
+            TD.fx.addShake(ev.legend ? 7 : 4, 0.3);
           }
           break;
         }

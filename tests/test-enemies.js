@@ -31,4 +31,18 @@
     assert(!TD.enemies.hit(e, 10)); assertEq(e.hp, 20); assert(e.flash > 0);
     assert(TD.enemies.hit(e, 999)); assert(e.dead);
   });
+  test('moveBack 沿路径后退且不越过起点', () => {
+    const wps = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }];
+    const e = TD.enemies.make('basic', 1);
+    e.x = 100; e.y = 30; e.wp = 1; e.traveled = 130;
+    TD.enemies.moveBack(e, 50, wps);      // 后退 50：30 回拐角 + 20 沿横段
+    assertEq([Math.round(e.x), Math.round(e.y), e.wp], [80, 0, 0]);
+    assertEq(e.traveled, 80);
+    TD.enemies.moveBack(e, 999, wps);     // 超量后退钳制在起点
+    assertEq([e.x, e.y, e.wp], [0, 0, 0]);
+  });
+  test('isImmune 读取敌人定义', () => {
+    const e = TD.enemies.make('basic', 1);
+    assert(!TD.enemies.isImmune(e, 'decoy'));
+  });
 })();

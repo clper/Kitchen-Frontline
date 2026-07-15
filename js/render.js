@@ -91,19 +91,22 @@ var TD = globalThis.TD = globalThis.TD || {};
         roundRect(ctx, col * T + 4, row * T + 4, T - 8, T - 8, 10);
         ctx.fill();
         const d = cfg.TOWERS[ui.selectedType];
-        if (ok && d.range) {
+        const rng = d.attack ? d.attack.range : (d.aura ? d.aura.range : 0);
+        if (ok && rng) {
           ctx.strokeStyle = 'rgba(255,255,255,0.5)';
           ctx.setLineDash([6, 6]); ctx.lineWidth = 2;
           ctx.beginPath();
-          ctx.arc((col + 0.5) * T, (row + 0.5) * T, d.range * T, 0, Math.PI * 2);
+          ctx.arc((col + 0.5) * T, (row + 0.5) * T, rng * T, 0, Math.PI * 2);
           ctx.stroke();
           ctx.setLineDash([]);
         }
       }
 
-      // 蛋糕成员金色光环
-      for (const cake of s.reactions.cakes) {
-        for (const id of cake.ids) {
+      // 配方成员光环（cakeBuff 类金色呼吸）
+      for (const inst of s.reactions) {
+        const r = cfg.RECIPES.find(rc => rc.id === inst.recipeId);
+        if (r.type !== 'cakeBuff') continue;
+        for (const id of inst.ids) {
           const t = s.towers.find(t => t.id === id);
           if (!t) continue;
           const c = TD.grid.center(t.col, t.row);
@@ -132,11 +135,13 @@ var TD = globalThis.TD = globalThis.TD || {};
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText(d.emoji, 0, 2);
         ctx.restore();
-        // 火源油塔角标
-        if (s.reactions.stirfries.some(sf => sf.oilId === t.id)) {
+        // 配方徽章：锚点塔右上角画配方 emoji
+        const badges = s.reactions.filter(inst => inst.anchorId === t.id);
+        badges.slice(0, 2).forEach((inst, bi) => {
+          const r = cfg.RECIPES.find(rc => rc.id === inst.recipeId);
           ctx.font = '16px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillText('🔥', c.x + T * 0.28, c.y - T * 0.28);
-        }
+          ctx.fillText(r.emoji, c.x + T * 0.28, c.y - T * 0.28 + bi * 16);
+        });
       }
 
       // 敌人（身体圆 + emoji 脸 + 摆动 + 受击闪白 + 血条）

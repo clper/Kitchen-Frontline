@@ -52,12 +52,12 @@
   test('勾芡区让敌人减速', () => {
     const s = TD.game.create();
     s.phase = 'COMBAT'; s.waveIndex = 0;
-    s.gooZones = [{ x: 100, y: 100, radius: 50 }];
+    s.gooZones = [{ x: 100, y: 100, radius: 50, slowMult: 0.4 }];
     const e = TD.enemies.make('basic', 1);
     e.x = 100; e.y = 100;
     s.enemies.push(e);
     TD.game.update(s, 0.01);
-    assertEq(e.slow, TD.config.REACTIONS.goo.slowMult);
+    assertEq(e.slow, 0.4);
   });
   test('漏怪到达上限判负', () => {
     const s = TD.game.create();

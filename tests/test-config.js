@@ -17,10 +17,19 @@
     assertEq(cfg.PATH[0][0], 0);
     assertEq(cfg.PATH[cfg.PATH.length - 1][0], cfg.COLS - 1);
   });
-  test('5 种塔、3 种反应、5 波都已定义', () => {
-    assertEq(Object.keys(cfg.TOWERS).sort(), ['chili', 'egg', 'flour', 'ice', 'oil']);
-    assertEq(Object.keys(cfg.REACTIONS).sort(), ['cake', 'goo', 'stirfry']);
-    assertEq(cfg.WAVES.length, 5);
+  test('RECIPES 为数组且旧三配方齐全', () => {
+    assert(Array.isArray(cfg.RECIPES));
+    const ids = cfg.RECIPES.map(r => r.id);
+    for (const id of ['stirfry', 'goo', 'cake']) assert(ids.includes(id), id + ' 缺失');
+    for (const r of cfg.RECIPES) {
+      assert(r.name && r.emoji && Array.isArray(r.combo) && r.type, r.id + ' 字段不全');
+      for (const ty of r.combo) assert(cfg.TOWERS[ty], r.id + ' 引用了不存在的塔 ' + ty);
+    }
+  });
+  test('塔定义使用 attack 子对象', () => {
+    assert(cfg.TOWERS.chili.attack && cfg.TOWERS.chili.attack.damage > 0);
+    assert(cfg.TOWERS.ice.aura && cfg.TOWERS.ice.aura.slowMult < 1);
+    assert(!cfg.TOWERS.oil.attack, '油不应有攻击');
   });
   test('每一波引用的敌人类型都存在', () => {
     for (const w of cfg.WAVES) for (const e of w.entries) assert(cfg.ENEMIES[e.type], e.type + ' 未定义');

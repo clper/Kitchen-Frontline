@@ -16,22 +16,23 @@ TD.config = {
   LEAK_LIMIT: 10,
   PREP_TIME: 8,
   TOWERS: {
-    chili: { name: '辣椒', emoji: '🌶️', cost: 50, damage: 8, range: 1.6, fireRate: 1.0, color: '#e74c3c' },
-    oil:   { name: '油',   emoji: '🛢️', cost: 40, damage: 0, range: 0,   fireRate: 0,   color: '#f39c12' },
-    ice:   { name: '冰',   emoji: '🧊', cost: 60, damage: 0, range: 1.6, fireRate: 0,   color: '#5dade2', slowMult: 0.6 },
-    egg:   { name: '蛋',   emoji: '🥚', cost: 30, damage: 4, range: 1.6, fireRate: 0.8, color: '#f7dc6f' },
-    flour: { name: '面粉', emoji: '🌾', cost: 30, damage: 0, range: 0,   fireRate: 0,   color: '#d5b895' },
+    chili: { name: '辣椒', emoji: '🌶️', cost: 50, cls: 'output', color: '#e74c3c',
+             attack: { damage: 8, range: 1.6, rate: 1.0 } },
+    oil:   { name: '油', emoji: '🛢️', cost: 40, cls: 'fuel', color: '#f39c12' },
+    ice:   { name: '冰', emoji: '🧊', cost: 60, cls: 'control', color: '#5dade2',
+             aura: { range: 1.6, slowMult: 0.6 } },
+    egg:   { name: '蛋', emoji: '🥚', cost: 30, cls: 'output', color: '#f7dc6f',
+             attack: { damage: 4, range: 1.6, rate: 0.8 } },
+    flour: { name: '面粉', emoji: '🌾', cost: 30, cls: 'base', color: '#d5b895' },
   },
-  REACTIONS: {
-    // 爆炒：油+辣椒相邻。油塔每 interval 秒向射程内最远敌人喷火：
-    // 半径 radius 格内立即 burst 伤害 + 灼烧 burnDps × burnTime
-    stirfry: { name: '爆炒', interval: 2.2, range: 2.4, radius: 1.15, burst: 12, burnDps: 6, burnTime: 2 },
-    // 勾芡：面粉+冰相邻。以面粉为圆心生成黏糊区，区内敌人速度乘 slowMult
-    goo: { name: '勾芡', radius: 1.5, slowMult: 0.4 },
-    // 蛋糕（隐藏配方）：蛋+面粉+辣椒三塔连通。周围 buffRadius 格内其他塔攻速乘 rateMult，
-    // 每 goldInterval 秒产 goldAmount 金币
-    cake: { name: '蛋糕', buffRadius: 2.2, rateMult: 1.35, goldInterval: 5, goldAmount: 5 },
-  },
+  RECIPES: [
+    { id: 'stirfry', name: '爆炒', emoji: '🔥', combo: ['oil', 'chili'], type: 'flame',
+      params: { interval: 2.2, range: 2.4, radius: 1.15, burst: 12, burnDps: 6, burnTime: 2 } },
+    { id: 'goo', name: '勾芡', emoji: '🥣', combo: ['flour', 'ice'], type: 'zone',
+      params: { radius: 1.5, slowMult: 0.4 } },
+    { id: 'cake', name: '蛋糕', emoji: '🎂', combo: ['egg', 'flour', 'chili'], type: 'cakeBuff', hidden: true,
+      params: { buffRadius: 2.2, rateMult: 1.35, goldInterval: 5, goldAmount: 5 } },
+  ],
   ENEMIES: {
     basic: { name: '饿货',   emoji: '😋', hp: 30,  speed: 60,  gold: 8,  radius: 16 },
     fast:  { name: '急吼吼', emoji: '😜', hp: 20,  speed: 105, gold: 10, radius: 13 },
