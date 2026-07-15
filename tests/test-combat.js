@@ -65,4 +65,18 @@
     TD.game.update(s, 0.1);
     assertEq(e.slow, 1);
   });
+  test('溅射+弹跳组合不会重复命中链上已打过的敌人', () => {
+    const s = combatState();
+    const e1 = addEnemy(s, 'basic', 100, 100);
+    const e2 = addEnemy(s, 'basic', 130, 100);
+    TD.game.impact(s, { damage: 10, splashPx: 51, bounce: 1, bounceDecay: 1,
+                        onHit: [], hitIds: [], kind: 'test' }, e1);
+    // 第一跳：e1、e2 都在溅射内 → 各扣 10
+    assertEq([e1.hp, e2.hp], [20, 20]);
+    const p2 = s.projectiles[0];
+    TD.game.impact(s, p2, s.enemies.find(e => e.id === p2.targetId));
+    // 第二跳目标是 e2，其溅射不得再伤到 hitIds 里的 e1
+    assertEq(e1.hp, 20, 'e1 不应被二次命中');
+    assertEq(e2.hp, 10);
+  });
 })();

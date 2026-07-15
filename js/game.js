@@ -329,7 +329,8 @@ var TD = globalThis.TD = globalThis.TD || {};
       this.emit(s, { type: 'hit', x: target.x, y: target.y, kind: p.kind });
       const victims = p.splashPx > 0
         ? s.enemies.filter(e => !e.dead && !e.leaked &&
-            Math.hypot(e.x - target.x, e.y - target.y) <= p.splashPx)
+            Math.hypot(e.x - target.x, e.y - target.y) <= p.splashPx &&
+            !p.hitIds.includes(e.id))
         : [target];
       for (const e of victims) {
         this.applyOnHit(s, e, p.onHit);
