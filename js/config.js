@@ -131,4 +131,45 @@ TD.config = {
                 { type: 'fast',  count: 8,  interval: 0.8, delay: 15 },
                 { type: 'basic', count: 10, interval: 0.7, delay: 25 }] },
   ],
+  // ===== 抽卡系统 =====
+  DRAFT: {
+    skipGold: 30,
+    weights: { ingredient: 0.5, upgrade: 0.35, emergency: 0.15 },
+    rarity: { common: 0.7, rare: 0.25, legend: 0.05 },
+  },
+  UPGRADES: [
+    // 普通
+    { id: 'hotChili', rarity: 'common', name: '辣上加辣', emoji: '🌶️', desc: '辣椒伤害 +30%',
+      effect: { kind: 'towerStat', match: { type: 'chili' }, stat: 'damage', mult: 1.3 } },
+    { id: 'fastHand', rarity: 'common', name: '快炒手', emoji: '🍳', desc: '输出类攻速 +12%',
+      effect: { kind: 'towerStat', match: { cls: 'output' }, stat: 'rate', mult: 1.12 } },
+    { id: 'longSpatula', rarity: 'common', name: '长柄锅铲', emoji: '🥄', desc: '输出类射程 +0.25 格',
+      effect: { kind: 'towerStat', match: { cls: 'output' }, stat: 'range', add: 0.25 } },
+    { id: 'tips', rarity: 'common', name: '小费', emoji: '💰', desc: '每次杀敌金币 +1',
+      effect: { kind: 'global', key: 'killGold', op: 'add', value: 1 } },
+    // 稀有
+    { id: 'bigFire', rarity: 'rare', name: '大火猛炒', emoji: '🔥', desc: '输出类伤害 +15%',
+      effect: { kind: 'towerStat', match: { cls: 'output' }, stat: 'damage', mult: 1.15 } },
+    { id: 'catalysis', rarity: 'rare', name: '高效反应', emoji: '⚗️', desc: '配方触发间隔 -20%',
+      effect: { kind: 'global', key: 'reactionIntervalMult', op: 'mult', value: 0.8 } },
+    { id: 'wholesale', rarity: 'rare', name: '批发进货', emoji: '📦', desc: '塔造价 -15%',
+      effect: { kind: 'global', key: 'priceMult', op: 'mult', value: 0.85 } },
+    { id: 'longControl', rarity: 'rare', name: '持久控场', emoji: '🧊', desc: '诱饵/冻结时长 +40%',
+      effect: { kind: 'global', key: 'ctrlDurationMult', op: 'mult', value: 1.4 } },
+    // 传说
+    { id: 'ultimateSeasoning', rarity: 'legend', name: '究极调味', emoji: '✨', desc: '所有配方效果 +50%',
+      effect: { kind: 'global', key: 'reactionPowerMult', op: 'mult', value: 1.5 } },
+    { id: 'mysteryDelivery', rarity: 'legend', name: '神秘外卖', emoji: '🛵', desc: '立即免费摆好一套随机双塔配方',
+      effect: { kind: 'instant', key: 'freeRecipe' } },
+    { id: 'bigAppetite', rarity: 'legend', name: '大胃口豁免', emoji: '❤️', desc: '漏怪上限 +5',
+      effect: { kind: 'global', key: 'leakBonus', op: 'add', value: 5 } },
+  ],
+  EMERGENCY: [
+    { id: 'overtime', name: '加班费', emoji: '💰', desc: '立即 +80 金币',
+      effect: { kind: 'instant', key: 'gold', value: 80 } },
+    { id: 'coldSnap', name: '冷藏突袭', emoji: '❄️', desc: '下一波敌人全程减速 30%',
+      effect: { kind: 'instant', key: 'slowNextWave', value: 0.7 } },
+    { id: 'snack', name: '回口血', emoji: '🩹', desc: '立即回复 2 生命',
+      effect: { kind: 'instant', key: 'heal', value: 2 } },
+  ],
 };

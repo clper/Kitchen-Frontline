@@ -1,22 +1,26 @@
 (function () {
   test('买塔扣钱并放置', () => {
     const s = TD.game.create();
+    s.unlocked = Object.keys(TD.config.TOWERS);
     assert(TD.game.buyTower(s, 'egg', 0, 0));
     assertEq(s.gold, TD.config.START_GOLD - TD.config.TOWERS.egg.cost);
     assertEq(s.towers.length, 1);
   });
   test('钱不够买不了', () => {
     const s = TD.game.create(); s.gold = 10;
+    s.unlocked = Object.keys(TD.config.TOWERS);
     assert(!TD.game.buyTower(s, 'chili', 0, 0));
     assertEq(s.towers.length, 0);
   });
   test('路径上不能放塔', () => {
     const s = TD.game.create();
+    s.unlocked = Object.keys(TD.config.TOWERS);
     const [c, r] = TD.config.PATH[0];
     assert(!TD.game.buyTower(s, 'egg', c, r));
   });
   test('油+辣椒落地触发爆炒发现事件，且只发一次', () => {
     const s = TD.game.create();
+    s.unlocked = Object.keys(TD.config.TOWERS);
     TD.game.buyTower(s, 'oil', 0, 0);
     s.events = [];
     TD.game.buyTower(s, 'chili', 1, 0);

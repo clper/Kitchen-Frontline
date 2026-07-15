@@ -14,16 +14,35 @@ var TD = globalThis.TD = globalThis.TD || {};
         towers: [], enemies: [], projectiles: [], gooZones: [],
         reactions: [], timers: {}, discovered: {},
         spawnQueue: [], events: [],
+        unlocked: this.rollOpening(),
+        upgrades: { killGold: 0, priceMult: 1, reactionIntervalMult: 1, reactionPowerMult: 1,
+                    ctrlDurationMult: 1, leakBonus: 0, towerStats: [] },
+        draftOptions: null, slowWave: null,
         waypoints: TD.enemies.buildWaypoints(),
       };
     },
     emit(s, ev) { s.events.push(ev); },
 
+    // 起手：输出 1 + 燃料/基底 1 + 任意 1，互不重复
+    rollOpening() {
+      const keys = Object.keys(cfg.TOWERS);
+      const of = cls => keys.filter(k => cfg.TOWERS[k].cls === cls);
+      const pick = arr => arr[Math.floor(this.rng() * arr.length) % arr.length];
+      const hand = [pick(of('output')), pick(of('fuel').concat(of('base')))];
+      let third, guard = 0;
+      do { third = pick(keys); } while (hand.includes(third) && guard++ < 50);
+      hand.push(third);
+      return hand;
+    },
+    costOf(s, type) { return Math.floor(cfg.TOWERS[type].cost * s.upgrades.priceMult); },
+
     buyTower(s, type, col, row) {
       const d = cfg.TOWERS[type];
       if (!d || s.phase === 'WON' || s.phase === 'LOST') return false;
-      if (s.gold < d.cost || !TD.grid.canPlace(s.towers, col, row)) return false;
-      s.gold -= d.cost;
+      if (!s.unlocked.includes(type)) return false;
+      const cost = this.costOf(s, type);
+      if (s.gold < cost || !TD.grid.canPlace(s.towers, col, row)) return false;
+      s.gold -= cost;
       const t = TD.towers.make(type, col, row, s.nextId++);
       s.towers.push(t);
       this.recomputeReactions(s);

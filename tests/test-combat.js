@@ -2,6 +2,7 @@
   function combatState() {
     const s = TD.game.create();
     s.phase = 'COMBAT'; s.waveIndex = 0; s.gold = 99999;
+    s.unlocked = Object.keys(TD.config.TOWERS);
     return s;
   }
   function addEnemy(s, type, x, y) {

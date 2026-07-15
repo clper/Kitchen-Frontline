@@ -2,6 +2,7 @@
   function setup(list) {
     const s = TD.game.create();
     s.gold = 99999;
+    s.unlocked = Object.keys(TD.config.TOWERS);
     for (const [type, c, r] of list) TD.game.buyTower(s, type, c, r);
     return s;
   }

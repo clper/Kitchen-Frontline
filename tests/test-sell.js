@@ -1,6 +1,7 @@
 (function () {
   test('卖塔按 SELL_RATE 返还并移除，发 sell 事件', () => {
     const s = TD.game.create();
+    s.unlocked = Object.keys(TD.config.TOWERS);
     TD.game.buyTower(s, 'chili', 0, 0);   // 造价 50
     const id = s.towers[0].id;
     const gold = s.gold;
@@ -12,6 +13,7 @@
   test('卖掉辣椒爆炒熄灭、卖掉面粉勾芡区消失，图鉴不回退', () => {
     const s = TD.game.create();
     s.gold = 999;
+    s.unlocked = Object.keys(TD.config.TOWERS);
     TD.game.buyTower(s, 'oil', 0, 0);
     TD.game.buyTower(s, 'chili', 1, 0);
     TD.game.buyTower(s, 'flour', 0, 2);
@@ -25,6 +27,7 @@
   });
   test('不存在的塔或终局状态不能卖', () => {
     const s = TD.game.create();
+    s.unlocked = Object.keys(TD.config.TOWERS);
     assert(!TD.game.sellTower(s, 999));
     TD.game.buyTower(s, 'egg', 0, 0);
     s.phase = 'WON';

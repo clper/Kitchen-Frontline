@@ -2,6 +2,7 @@
   function combatState() {
     const s = TD.game.create();
     s.phase = 'COMBAT'; s.waveIndex = 0;
+    s.unlocked = Object.keys(TD.config.TOWERS);
     return s;
   }
   test('汉堡怪死亡分裂成 2 个小面包，继承路径进度', () => {
