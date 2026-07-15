@@ -65,7 +65,7 @@ TD.config = {
     { id: 'goo', name: '勾芡', emoji: '🥣', combo: ['flour', 'ice'], type: 'zone',
       params: { radius: 1.5, slowMult: 0.4 } },
     { id: 'popcorn', name: '爆米花', emoji: '🍿', combo: ['corn', 'oil'], type: 'volley',
-      params: { interval: 1.6, range: 2.2, count: 6, damage: 4, radius: 0.5 } },
+      params: { interval: 1.6, range: 2.2, count: 6, damage: 8, radius: 0.5 } },
     { id: 'friedPeanut', name: '油炸花生', emoji: '💥', combo: ['peanut', 'oil'], type: 'modifier',
       params: { mods: [{ target: 'peanut', set: { splash: 0.9 } }] } },
     { id: 'icedHaw', name: '冰糖葫芦', emoji: '🍡', combo: ['sugar', 'ice'], type: 'freeze',
