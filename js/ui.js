@@ -3,11 +3,30 @@ var TD = globalThis.TD = globalThis.TD || {};
 (function () {
   const cfg = TD.config;
   const $ = id => document.getElementById(id);
-  TD.uiState = { selectedType: null, hoverCell: null };
+  TD.uiState = { selectedType: null, hoverCell: null, selectedTowerId: null };
 
   TD.ui = {
     state: null,
-    setState(s) { this.state = s; TD.uiState.selectedType = null; TD.uiState.hoverCell = null; this.refreshBar(); },
+    setState(s) {
+      this.state = s;
+      TD.uiState.selectedType = null; TD.uiState.hoverCell = null;
+      this.selectTower(null);
+      this.refreshBar();
+    },
+
+    // 选中/取消选中场上的塔：定位并显示"卖出"按钮
+    selectTower(id) {
+      TD.uiState.selectedTowerId = id;
+      const btn = $('sellBtn');
+      const t = id && this.state ? this.state.towers.find(t => t.id === id) : null;
+      if (!t) { btn.classList.add('hidden'); return; }
+      const c = TD.grid.center(t.col, t.row);
+      const refund = Math.floor(cfg.TOWERS[t.type].cost * cfg.SELL_RATE);
+      btn.textContent = '卖出 💰' + refund;
+      btn.style.left = c.x + 'px';
+      btn.style.top = Math.min(c.y + 34, cfg.ROWS * cfg.TILE - 34) + 'px';
+      btn.classList.remove('hidden');
+    },
 
     init(onRestart) {
       // 塔栏卡片
@@ -26,6 +45,7 @@ var TD = globalThis.TD = globalThis.TD || {};
             btn.classList.remove('shake'); void btn.offsetWidth; btn.classList.add('shake');
             return;
           }
+          this.selectTower(null);   // 选卡时取消塔选中
           TD.uiState.selectedType = TD.uiState.selectedType === key ? null : key;
           this.refreshBar();
         };
@@ -43,20 +63,34 @@ var TD = globalThis.TD = globalThis.TD || {};
       canvas.addEventListener('mouseleave', () => { TD.uiState.hoverCell = null; });
       canvas.addEventListener('click', () => {
         const sel = TD.uiState.selectedType, cell = TD.uiState.hoverCell;
-        if (!sel || !cell) return;
-        if (TD.game.buyTower(this.state, sel, cell.col, cell.row)) {
-          if (this.state.gold < cfg.TOWERS[sel].cost) TD.uiState.selectedType = null; // 买不起下一座就自动取消
-          this.refreshBar();
+        if (!cell) return;
+        if (sel) {   // 手里有卡：摆塔
+          if (TD.game.buyTower(this.state, sel, cell.col, cell.row)) {
+            if (this.state.gold < cfg.TOWERS[sel].cost) TD.uiState.selectedType = null; // 买不起下一座就自动取消
+            this.refreshBar();
+          }
+          return;
         }
+        // 空手：点到已摆的塔 → 选中（再点同一座取消），点空地 → 取消
+        const hit = this.state.towers.find(t => t.col === cell.col && t.row === cell.row);
+        this.selectTower(hit && hit.id !== TD.uiState.selectedTowerId ? hit.id : null);
       });
       canvas.addEventListener('contextmenu', ev => {
         ev.preventDefault();
-        TD.uiState.selectedType = null; this.refreshBar();
+        TD.uiState.selectedType = null; this.selectTower(null); this.refreshBar();
       });
       document.addEventListener('keydown', ev => {
-        if (ev.key === 'Escape') { TD.uiState.selectedType = null; this.refreshBar(); }
+        if (ev.key === 'Escape') { TD.uiState.selectedType = null; this.selectTower(null); this.refreshBar(); }
       });
 
+      $('sellBtn').onclick = () => {
+        const id = TD.uiState.selectedTowerId;
+        if (id && TD.game.sellTower(this.state, id)) {
+          this.selectTower(null);
+          this.refreshBar();
+        }
+        $('sellBtn').blur();   // 防止空格键（暂停快捷键）误触发按钮
+      };
       $('startBtn').onclick = () => TD.game.skipPrep(this.state);
       $('restartBtn').onclick = onRestart;
     },

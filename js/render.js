@@ -102,6 +102,26 @@ var TD = globalThis.TD = globalThis.TD || {};
         }
       }
 
+      // 选中已摆的塔：金色描边 + 射程圈
+      if (ui && ui.selectedTowerId) {
+        const st = s.towers.find(t => t.id === ui.selectedTowerId);
+        if (st) {
+          const c = TD.grid.center(st.col, st.row);
+          const d = cfg.TOWERS[st.type];
+          const rng = d.attack ? d.attack.range : (d.aura ? d.aura.range : (d.knock ? d.knock.range : (d.decoy ? d.decoy.range : 0)));
+          ctx.save();
+          ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(c.x, c.y, T * 0.46, 0, Math.PI * 2); ctx.stroke();
+          if (rng) {
+            ctx.strokeStyle = 'rgba(255,209,102,0.6)';
+            ctx.setLineDash([6, 6]); ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(c.x, c.y, rng * T, 0, Math.PI * 2); ctx.stroke();
+            ctx.setLineDash([]);
+          }
+          ctx.restore();
+        }
+      }
+
       // 配方成员光环（cakeBuff 类金色呼吸）
       for (const inst of s.reactions) {
         const r = cfg.RECIPES.find(rc => rc.id === inst.recipeId);

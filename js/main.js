@@ -108,6 +108,12 @@ var TD = globalThis.TD = globalThis.TD || {};
           TD.fx.burst(ev.x, ev.y, 'smoke', 20);
           TD.ui.toast('🫅 暴食之王召唤了帮手！');
           break;
+        case 'sell':
+          TD.fx.burst(ev.x, ev.y, 'smoke', 12);
+          TD.fx.floatText(ev.x, ev.y - 16, '+' + ev.refund, '#ffd54a');
+          TD.fx.coinFly(ev.x, ev.y, 40, 10);
+          TD.ui.goldPop();
+          break;
         case 'income': TD.fx.floatText(ev.x, ev.y - 18, '🍚 +' + ev.amount, '#a9dfbf'); break;
         case 'heal': TD.fx.floatText(384, 60, '🥛 +' + ev.amount + ' ❤️', '#ff8f8f'); TD.ui.goldPop(); break;
       }

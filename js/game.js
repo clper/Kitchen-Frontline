@@ -31,6 +31,20 @@ var TD = globalThis.TD = globalThis.TD || {};
       return true;
     },
 
+    sellTower(s, id) {
+      if (s.phase === 'WON' || s.phase === 'LOST') return false;
+      const i = s.towers.findIndex(t => t.id === id);
+      if (i < 0) return false;
+      const t = s.towers[i];
+      const refund = Math.floor(cfg.TOWERS[t.type].cost * cfg.SELL_RATE);
+      s.gold += refund;
+      s.towers.splice(i, 1);
+      this.recomputeReactions(s);
+      const c = TD.grid.center(t.col, t.row);
+      this.emit(s, { type: 'sell', x: c.x, y: c.y, refund });
+      return true;
+    },
+
     recomputeReactions(s) {
       s.reactions = TD.towers.detectReactions(s.towers);
       this.computeEff(s);

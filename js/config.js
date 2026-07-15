@@ -13,6 +13,7 @@ TD.config = {
     return p;
   })(),
   START_GOLD: 160,
+  SELL_RATE: 0.7,   // 卖塔返还造价比例
   LEAK_LIMIT: 10,
   PREP_TIME: 8,
   TOWERS: {
