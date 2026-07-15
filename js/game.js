@@ -64,6 +64,27 @@ var TD = globalThis.TD = globalThis.TD || {};
       return true;
     },
 
+    // 传说卡：免费摆一套随机双塔配方（无处可摆则折现 80 金币）
+    placeFreeRecipe(s) {
+      const doubles = cfg.RECIPES.filter(r => r.combo.length === 2);
+      const r = doubles[Math.floor(this.rng() * doubles.length) % doubles.length];
+      for (let row = 0; row < cfg.ROWS; row++) {
+        for (let col = 0; col < cfg.COLS - 1; col++) {
+          if (!TD.grid.canPlace(s.towers, col, row) || !TD.grid.canPlace(s.towers, col + 1, row)) continue;
+          const a = TD.towers.make(r.combo[0], col, row, s.nextId++);
+          const b = TD.towers.make(r.combo[1], col + 1, row, s.nextId++);
+          s.towers.push(a, b);
+          for (const ty of r.combo) if (!s.unlocked.includes(ty)) s.unlocked.push(ty);
+          this.recomputeReactions(s);
+          this.emit(s, { type: 'place', tower: a });
+          this.emit(s, { type: 'place', tower: b });
+          return true;
+        }
+      }
+      s.gold += 80;
+      return false;
+    },
+
     recomputeReactions(s) {
       s.reactions = TD.towers.detectReactions(s.towers);
       this.computeEff(s);
@@ -100,6 +121,20 @@ var TD = globalThis.TD = globalThis.TD || {};
         };
       }
       this.applyModifiers(s);   // Task 3 实现，本任务为空壳
+      // 升级词条：towerStat（在修饰配方之后、盐光环之前）
+      for (const t of s.towers) {
+        if (!t.eff.attack) continue;
+        const d = cfg.TOWERS[t.type];
+        for (const st of s.upgrades.towerStats) {
+          const hit = st.match.type ? st.match.type === t.type : st.match.cls === d.cls;
+          if (!hit) continue;
+          if (st.mult) t.eff.attack[st.stat] *= st.mult;
+          if (st.add) t.eff.attack[st.stat] += st.add;
+        }
+      }
+      // 控制时长词条：诱饵持有
+      for (const t of s.towers)
+        if (t.eff.decoy) t.eff.decoy.hold *= s.upgrades.ctrlDurationMult;
       // 蛋糕类 buff（成员除外，多蛋糕取最大值）
       for (const inst of s.reactions) {
         const r = recipeById(inst.recipeId);
@@ -239,7 +274,7 @@ var TD = globalThis.TD = globalThis.TD || {};
         const chance = Math.min(0.9, d.aura.goldDouble * (t.eff && t.eff.goldDoubleMult || 1));
         if (this.rng() < chance) { gold *= 2; break; }
       }
-      s.gold += gold;
+      s.gold += gold + s.upgrades.killGold;
       const d = cfg.ENEMIES[e.type];
       if (d.split) {
         for (let i = 0; i < d.split.count; i++) {
@@ -283,6 +318,7 @@ var TD = globalThis.TD = globalThis.TD || {};
     updateStatuses(s, dt) {
       for (const e of s.enemies) {
         e.slow = 1;
+        if (s.slowWave && s.slowWave.wave === s.waveIndex) e.slow = Math.min(e.slow, s.slowWave.mult);
         for (const z of s.gooZones)
           if (Math.hypot(e.x - z.x, e.y - z.y) <= z.radius) e.slow = Math.min(e.slow, z.slowMult);
         for (const t of s.towers) {
@@ -345,7 +381,7 @@ var TD = globalThis.TD = globalThis.TD || {};
         if (e.leaked) {
           s.leaks++;
           this.emit(s, { type: 'leak', leaks: s.leaks });
-          if (s.leaks >= cfg.LEAK_LIMIT) { s.phase = 'LOST'; this.emit(s, { type: 'lost' }); return; }
+          if (s.leaks >= cfg.LEAK_LIMIT + s.upgrades.leakBonus) { s.phase = 'LOST'; this.emit(s, { type: 'lost' }); return; }
         }
       }
     },
@@ -392,6 +428,7 @@ var TD = globalThis.TD = globalThis.TD || {};
     },
 
     updateReactions(s, dt) {
+      const IM = s.upgrades.reactionIntervalMult, P = s.upgrades.reactionPowerMult, CD = s.upgrades.ctrlDurationMult;
       for (const inst of s.reactions) {
         const r = recipeById(inst.recipeId), p = r.params;
         const key = r.id + ':' + inst.anchorId;
@@ -404,26 +441,27 @@ var TD = globalThis.TD = globalThis.TD || {};
             if (s.timers[key] > 0) break;
             const target = TD.towers.acquireTarget(anchor, s.enemies, p.range * cfg.TILE, c.x, c.y);
             if (!target) break;
-            s.timers[key] = p.interval;
+            s.timers[key] = p.interval * IM;
             for (const e of s.enemies) {
               if (e.dead || e.leaked) continue;
               if (Math.hypot(e.x - target.x, e.y - target.y) <= p.radius * cfg.TILE) {
-                e.burnTime = p.burnTime; e.burnDps = p.burnDps;
-                this.dealDamage(s, e, p.burst, {});
+                e.burnTime = p.burnTime; e.burnDps = p.burnDps * P;
+                this.dealDamage(s, e, p.burst * P, {});
               }
             }
             this.emit(s, { type: 'flame', x: c.x, y: c.y, tx: target.x, ty: target.y });
             break;
           }
           case 'cakeBuff': {
-            if (this.tick(s, key, p.goldInterval, dt, true)) {
-              s.gold += p.goldAmount;
-              this.emit(s, { type: 'cakeGold', x: c.x, y: c.y, amount: p.goldAmount });
+            if (this.tick(s, key, p.goldInterval * IM, dt, true)) {
+              const amount = Math.round(p.goldAmount * P);
+              s.gold += amount;
+              this.emit(s, { type: 'cakeGold', x: c.x, y: c.y, amount });
             }
             break;
           }
           case 'volley': {   // 爆米花：对射程内 traveled 前 count 名各来一发小溅射
-            if (!this.tick(s, key, p.interval, dt, false)) break;
+            if (!this.tick(s, key, p.interval * IM, dt, false)) break;
             const targets = s.enemies
               .filter(e => !e.dead && !e.leaked &&
                 Math.hypot(e.x - c.x, e.y - c.y) <= p.range * cfg.TILE)
@@ -434,7 +472,7 @@ var TD = globalThis.TD = globalThis.TD || {};
               for (const v of s.enemies) {
                 if (v.dead || v.leaked) continue;
                 if (Math.hypot(v.x - e.x, v.y - e.y) <= p.radius * cfg.TILE)
-                  this.dealDamage(s, v, p.damage, {});
+                  this.dealDamage(s, v, p.damage * P, {});
               }
             }
             this.emit(s, { type: 'volley', x: c.x, y: c.y,
@@ -442,16 +480,16 @@ var TD = globalThis.TD = globalThis.TD || {};
             break;
           }
           case 'freeze': {   // 冰糖葫芦：冻结范围内所有敌人
-            if (!this.tick(s, key, p.interval, dt, false)) break;
+            if (!this.tick(s, key, p.interval * IM, dt, false)) break;
             const victims = s.enemies.filter(e => !e.dead && !e.leaked &&
               Math.hypot(e.x - c.x, e.y - c.y) <= p.range * cfg.TILE);
             if (!victims.length) { s.timers[key] = 0; break; }
-            for (const e of victims) e.frozenT = Math.max(e.frozenT, p.duration);
+            for (const e of victims) e.frozenT = Math.max(e.frozenT, p.duration * CD);
             this.emit(s, { type: 'freeze', x: c.x, y: c.y, radius: p.range * cfg.TILE });
             break;
           }
           case 'pizza': {    // 披萨：全路径，traveled 前 count 名各吃一片
-            if (!this.tick(s, key, p.interval, dt, false)) break;
+            if (!this.tick(s, key, p.interval * IM, dt, false)) break;
             const targets = s.enemies
               .filter(e => !e.dead && !e.leaked)
               .sort((a, b) => b.traveled - a.traveled)
@@ -461,22 +499,22 @@ var TD = globalThis.TD = globalThis.TD || {};
               for (const v of s.enemies) {
                 if (v.dead || v.leaked) continue;
                 if (Math.hypot(v.x - e.x, v.y - e.y) <= p.radius * cfg.TILE)
-                  this.dealDamage(s, v, p.damage, {});
+                  this.dealDamage(s, v, p.damage * P, {});
               }
             }
             this.emit(s, { type: 'pizza', targets: targets.map(e => ({ x: e.x, y: e.y })) });
             break;
           }
           case 'hotpot': {   // 鸳鸯火锅：全场冰/火交替
-            if (!this.tick(s, key, p.interval, dt, false)) break;
+            if (!this.tick(s, key, p.interval * IM, dt, false)) break;
             if (!s.enemies.some(e => !e.dead && !e.leaked)) { s.timers[key] = 0; break; }
             const modeKey = 'mode:' + key;
             const mode = s.timers[modeKey] ? 'fire' : 'ice';
             s.timers[modeKey] = s.timers[modeKey] ? 0 : 1;
             for (const e of s.enemies) {
               if (e.dead || e.leaked) continue;
-              if (mode === 'ice') e.frozenT = Math.max(e.frozenT, p.freezeDuration);
-              else { e.burnTime = p.burnTime; e.burnDps = Math.max(e.burnDps, p.burnDps); }
+              if (mode === 'ice') e.frozenT = Math.max(e.frozenT, p.freezeDuration * CD);
+              else { e.burnTime = p.burnTime; e.burnDps = Math.max(e.burnDps, p.burnDps * P); }
             }
             this.emit(s, { type: 'hotpot', mode });
             break;

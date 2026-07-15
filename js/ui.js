@@ -106,7 +106,7 @@ var TD = globalThis.TD = globalThis.TD || {};
 
     sync(s) {
       $('gold').textContent = '💰 ' + Math.floor(s.gold);
-      $('lives').textContent = '❤️ ' + (cfg.LEAK_LIMIT - s.leaks);
+      $('lives').textContent = '❤️ ' + (cfg.LEAK_LIMIT + s.upgrades.leakBonus - s.leaks);
       $('wave').textContent =
         s.phase === 'PREP' ? '⏳ 第 ' + (s.waveIndex + 2) + ' 波 ' + Math.ceil(s.prepLeft) + 's' :
         s.phase === 'COMBAT' ? '🍽️ 第 ' + (s.waveIndex + 1) + '/' + cfg.WAVES.length + ' 波' : '—';
