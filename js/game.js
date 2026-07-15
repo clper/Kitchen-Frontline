@@ -83,7 +83,49 @@ var TD = globalThis.TD = globalThis.TD || {};
         }
       }
     },
-    applyModifiers(s) {},   // Task 3 实现
+    applyModifiers(s) {
+      const recipeOf = id => cfg.RECIPES.find(r => r.id === id);
+      for (const inst of s.reactions) {
+        const r = recipeOf(inst.recipeId);
+        if (r.type !== 'modifier') continue;
+        for (const mod of r.params.mods) {
+          for (const id of inst.ids) {
+            const t = s.towers.find(t => t.id === id);
+            if (!t || t.type !== mod.target) continue;
+            if (mod.set) for (const [k, v] of Object.entries(mod.set)) this.applyModKey(t.eff, k, v, 'set');
+            if (mod.add) for (const [k, v] of Object.entries(mod.add)) this.applyModKey(t.eff, k, v, 'add');
+            if (mod.onHit) t.eff.attack.onHitExtra = Object.assign(t.eff.attack.onHitExtra || {}, mod.onHit);
+          }
+        }
+      }
+      // 盐光环：范围内其他塔伤害倍率
+      for (const t of s.towers) {
+        const d = cfg.TOWERS[t.type];
+        if (!d.aura || !d.aura.dmgBoost) continue;
+        const c = TD.grid.center(t.col, t.row);
+        for (const o of s.towers) {
+          if (o.id === t.id) continue;
+          const oc = TD.grid.center(o.col, o.row);
+          if (Math.hypot(oc.x - c.x, oc.y - c.y) <= d.aura.range * cfg.TILE)
+            o.eff.dmgMult *= d.aura.dmgBoost;
+        }
+      }
+    },
+    // 修饰键 → eff 落位路由表（新增修饰键时在此登记）
+    applyModKey(eff, key, v, op) {
+      switch (key) {
+        case 'splash': eff.attack.splash = op === 'add' ? (eff.attack.splash || 0) + v : v; break;
+        case 'splashMult': eff.attack.splashMult = v; break;
+        case 'bounce': eff.attack.bounce = op === 'add' ? (eff.attack.bounce || 0) + v : v; break;
+        case 'hitSlow': eff.attack.hitSlow = v; break;
+        case 'holdMult': eff.decoy.holdMult = v; break;
+        case 'holdCorrode': eff.decoy.holdCorrode = v; break;
+        case 'incomeMult': eff.income.incomeMult = v; break;
+        case 'goldDoubleMult': eff.goldDoubleMult = v; break;
+        case 'healEvery': eff.heal.every = v; break;
+        case 'knockDamage': eff.knock.damage = v; break;
+      }
+    },
 
     skipPrep(s) { if (s.phase === 'PREP') this.startWave(s); },
     startWave(s) {
