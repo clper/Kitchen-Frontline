@@ -70,6 +70,36 @@ var TD = globalThis.TD = globalThis.TD || {};
           TD.ui.gameOver(true);
           break;
         case 'lost': TD.ui.gameOver(false); break;
+        case 'volley':
+          for (const t of ev.targets) TD.fx.burst(t.x, t.y, 'spark', 6);
+          break;
+        case 'freeze':
+          TD.fx.burst(ev.x, ev.y, 'frost', 24);
+          TD.fx.floatText(ev.x, ev.y - 20, '冻住了！', '#aee6ff');
+          break;
+        case 'pizza':
+          for (const t of ev.targets) {
+            TD.fx.burst(t.x, t.y, 'fire', 10);
+            TD.fx.spawn({ x: t.x, y: t.y - 10, vx: 0, vy: -30, life: 0.6, size: 22, type: 'emoji', text: '🍕' });
+          }
+          TD.fx.addShake(3, 0.15);
+          break;
+        case 'hotpot': {
+          const preset = ev.mode === 'ice' ? 'frost' : 'fire';
+          const wps = TD.game && state ? state.waypoints : [];
+          for (let i = 1; i < wps.length - 1; i += 3) TD.fx.burst(wps[i].x, wps[i].y, preset, 6);
+          TD.fx.addShake(5, 0.25);
+          break;
+        }
+        case 'knock': TD.fx.burst(ev.x, ev.y, 'smoke', 10); break;
+        case 'decoy': TD.fx.floatText(ev.x, ev.y - 16, '好吃！', '#f78fb3'); break;
+        case 'split': TD.fx.burst(ev.x, ev.y, 'spark', 12); break;
+        case 'summon':
+          TD.fx.burst(ev.x, ev.y, 'smoke', 20);
+          TD.ui.toast('🫅 暴食之王召唤了帮手！');
+          break;
+        case 'income': TD.fx.floatText(ev.x, ev.y - 18, '🍚 +' + ev.amount, '#a9dfbf'); break;
+        case 'heal': TD.fx.floatText(384, 60, '🥛 +' + ev.amount + ' ❤️', '#ff8f8f'); TD.ui.goldPop(); break;
       }
     }
   }

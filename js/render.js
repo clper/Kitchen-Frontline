@@ -151,7 +151,9 @@ var TD = globalThis.TD = globalThis.TD || {};
         ctx.save();
         ctx.translate(e.x, e.y + wob);
         ctx.shadowColor = 'rgba(0,0,0,0.3)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 3;
-        ctx.fillStyle = e.type === 'boss' ? '#b76ef0' : e.type === 'fast' ? '#7fd8f0' : '#f0a86e';
+        const BODY = { basic: '#f0a86e', fast: '#7fd8f0', tank: '#9aa5b1', burger: '#e5a13d',
+                       bun: '#f5deb3', midboss: '#b76ef0', boss: '#e74c3c' };
+        ctx.fillStyle = BODY[e.type] || '#f0a86e';
         ctx.beginPath(); ctx.arc(0, 0, e.radius, 0, Math.PI * 2); ctx.fill();
         ctx.shadowColor = 'transparent';
         if (e.flash > 0) {
@@ -167,9 +169,17 @@ var TD = globalThis.TD = globalThis.TD || {};
           ctx.fillStyle = '#5be36b';
           ctx.fillRect(-e.radius, -e.radius - 10, e.radius * 2 * (e.hp / e.maxHp), 5);
         }
-        if (e.burnTime > 0) {
-          ctx.font = '13px sans-serif';
-          ctx.fillText('🔥', e.radius * 0.7, -e.radius * 0.7);
+        let mi = 0;
+        const mark = (t) => { ctx.font = '13px sans-serif'; ctx.fillText(t, e.radius * 0.7, -e.radius * 0.7 + mi++ * 13); };
+        if (e.burnTime > 0) mark('🔥');
+        if (e.corrodeT > 0) mark('🍋');
+        if (e.abT > 0) mark('💢');
+        if (e.frozenT > 0) {
+          ctx.globalAlpha = 0.55;
+          ctx.fillStyle = '#aee6ff';
+          ctx.beginPath(); ctx.arc(0, 0, e.radius + 3, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = 1;
+          ctx.font = '14px sans-serif'; ctx.fillText('❄️', 0, -e.radius - 6);
         }
         ctx.restore();
       }

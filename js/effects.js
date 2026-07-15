@@ -91,5 +91,8 @@ var TD = globalThis.TD = globalThis.TD || {};
     confetti: (x, y) => ({ x, y, vx: rnd(-200, 200), vy: rnd(-350, -120), gravity: 500,
       life: rnd(1.2, 2.2), size: rnd(3, 6),
       color: pick(['#e74c3c', '#f1c40f', '#2ecc71', '#3498db', '#9b59b6']) }),
+    frost: (x, y) => ({ x: x + rnd(-10, 10), y: y + rnd(-10, 10), vx: rnd(-40, 40), vy: rnd(-60, -10),
+      life: rnd(0.4, 0.9), size: rnd(3, 7), color: pick(['#aee6ff', '#e0f7ff', '#7fd8f0']),
+      glow: true, shrink: true, drag: 2 }),
   };
 })();
