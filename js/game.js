@@ -347,7 +347,65 @@ var TD = globalThis.TD = globalThis.TD || {};
             }
             break;
           }
-          // volley/freeze/pizza/hotpot 由 Task 6 加入；zone/modifier 无逐帧行为
+          case 'volley': {   // 爆米花：对射程内 traveled 前 count 名各来一发小溅射
+            if (!this.tick(s, key, p.interval, dt, false)) break;
+            const targets = s.enemies
+              .filter(e => !e.dead && !e.leaked &&
+                Math.hypot(e.x - c.x, e.y - c.y) <= p.range * cfg.TILE)
+              .sort((a, b) => b.traveled - a.traveled)
+              .slice(0, p.count);
+            if (!targets.length) { s.timers[key] = 0; break; }   // 无目标不空转周期
+            for (const e of targets) {
+              for (const v of s.enemies) {
+                if (v.dead || v.leaked) continue;
+                if (Math.hypot(v.x - e.x, v.y - e.y) <= p.radius * cfg.TILE)
+                  this.dealDamage(s, v, p.damage, {});
+              }
+            }
+            this.emit(s, { type: 'volley', x: c.x, y: c.y,
+                           targets: targets.map(e => ({ x: e.x, y: e.y })) });
+            break;
+          }
+          case 'freeze': {   // 冰糖葫芦：冻结范围内所有敌人
+            if (!this.tick(s, key, p.interval, dt, false)) break;
+            const victims = s.enemies.filter(e => !e.dead && !e.leaked &&
+              Math.hypot(e.x - c.x, e.y - c.y) <= p.range * cfg.TILE);
+            if (!victims.length) { s.timers[key] = 0; break; }
+            for (const e of victims) e.frozenT = Math.max(e.frozenT, p.duration);
+            this.emit(s, { type: 'freeze', x: c.x, y: c.y, radius: p.range * cfg.TILE });
+            break;
+          }
+          case 'pizza': {    // 披萨：全路径，traveled 前 count 名各吃一片
+            if (!this.tick(s, key, p.interval, dt, false)) break;
+            const targets = s.enemies
+              .filter(e => !e.dead && !e.leaked)
+              .sort((a, b) => b.traveled - a.traveled)
+              .slice(0, p.count);
+            if (!targets.length) { s.timers[key] = 0; break; }
+            for (const e of targets) {
+              for (const v of s.enemies) {
+                if (v.dead || v.leaked) continue;
+                if (Math.hypot(v.x - e.x, v.y - e.y) <= p.radius * cfg.TILE)
+                  this.dealDamage(s, v, p.damage, {});
+              }
+            }
+            this.emit(s, { type: 'pizza', targets: targets.map(e => ({ x: e.x, y: e.y })) });
+            break;
+          }
+          case 'hotpot': {   // 鸳鸯火锅：全场冰/火交替
+            if (!this.tick(s, key, p.interval, dt, false)) break;
+            if (!s.enemies.some(e => !e.dead && !e.leaked)) { s.timers[key] = 0; break; }
+            const modeKey = 'mode:' + key;
+            const mode = s.timers[modeKey] ? 'fire' : 'ice';
+            s.timers[modeKey] = s.timers[modeKey] ? 0 : 1;
+            for (const e of s.enemies) {
+              if (e.dead || e.leaked) continue;
+              if (mode === 'ice') e.frozenT = Math.max(e.frozenT, p.freezeDuration);
+              else { e.burnTime = p.burnTime; e.burnDps = Math.max(e.burnDps, p.burnDps); }
+            }
+            this.emit(s, { type: 'hotpot', mode });
+            break;
+          }
         }
       }
     },
