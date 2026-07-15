@@ -151,9 +151,30 @@ var TD = globalThis.TD = globalThis.TD || {};
     // 伤害统一入口（Task 4 加入护甲/破防）；opts.pierce 无视护甲
     dealDamage(s, e, dmg, opts) {
       if (e.dead || e.leaked) return false;
-      const died = TD.enemies.hit(e, dmg);
+      const d = cfg.ENEMIES[e.type];
+      let x = dmg;
+      if (d.armor && !(opts && opts.pierce)) x *= d.armor;
+      if (e.abT > 0) x *= e.abMult;
+      const died = TD.enemies.hit(e, x);
       if (died) this.onKill(s, e);
       return died;
+    },
+    // 命中附加效果：list = [{kind:'armorBreak'|'corrode'|'slow', ...}]
+    applyOnHit(s, e, list) {
+      for (const fx of list) {
+        if (fx.kind === 'armorBreak') { e.abT = fx.time; e.abMult = fx.mult; }
+        else if (fx.kind === 'corrode') { e.corrodeT = fx.time; e.corrodeDps = fx.dps; }
+        else if (fx.kind === 'slow') { e.hitSlowT = fx.time; e.hitSlowMult = fx.mult; }
+      }
+    },
+    // 把 eff.attack 的 onHit 配置规范化为 applyOnHit 的列表
+    onHitList(atk) {
+      const list = [];
+      const src = Object.assign({}, atk.onHit || {}, atk.onHitExtra || {});
+      if (src.armorBreak) list.push({ kind: 'armorBreak', mult: src.armorBreak.mult, time: src.armorBreak.time });
+      if (src.corrode) list.push({ kind: 'corrode', dps: src.corrode.dps, time: src.corrode.time });
+      if (atk.hitSlow) list.push({ kind: 'slow', mult: atk.hitSlow.mult, time: atk.hitSlow.time });
+      return list;
     },
 
     onKill(s, e) {
@@ -199,6 +220,8 @@ var TD = globalThis.TD = globalThis.TD || {};
           if (Math.hypot(e.x - c.x, e.y - c.y) <= d.aura.range * cfg.TILE)
             e.slow = Math.min(e.slow, d.aura.slowMult);
         }
+        if (e.hitSlowT > 0) { e.hitSlowT -= dt; e.slow = Math.min(e.slow, e.hitSlowMult); }
+        if (e.abT > 0) e.abT -= dt;
         e.flash = Math.max(0, e.flash - dt);
       }
     },
@@ -209,6 +232,10 @@ var TD = globalThis.TD = globalThis.TD || {};
         if (e.burnTime > 0) {
           e.burnTime -= dt;
           if (this.dealDamage(s, e, e.burnDps * dt, { pierce: true })) continue;
+        }
+        if (e.corrodeT > 0) {
+          e.corrodeT -= dt;
+          if (this.dealDamage(s, e, e.corrodeDps * dt, { pierce: true })) continue;
         }
         if (e.frozenT > 0 || e.holdT > 0) {   // 冻结/诱饵持有：不移动
           e.frozenT = Math.max(0, e.frozenT - dt);
@@ -243,7 +270,9 @@ var TD = globalThis.TD = globalThis.TD || {};
       const atk = t.eff.attack;
       return { x: c.x, y: c.y, targetId: target.id, speed: 420, kind: t.type,
                damage: atk.damage * t.eff.dmgMult,
-               splashPx: 0, bounce: 0, bounceDecay: 1, onHit: [], hitIds: [] };
+               splashPx: (atk.splash || 0) * (atk.splashMult || 1) * cfg.TILE,
+               bounce: atk.bounce || 0, bounceDecay: atk.bounceDecay || 0.7,
+               onHit: this.onHitList(atk), hitIds: [] };
     },
 
     updateReactions(s, dt) {
@@ -298,7 +327,28 @@ var TD = globalThis.TD = globalThis.TD || {};
     // Task 4 扩展溅射/弹跳/onHit
     impact(s, p, target) {
       this.emit(s, { type: 'hit', x: target.x, y: target.y, kind: p.kind });
-      this.dealDamage(s, target, p.damage, {});
+      const victims = p.splashPx > 0
+        ? s.enemies.filter(e => !e.dead && !e.leaked &&
+            Math.hypot(e.x - target.x, e.y - target.y) <= p.splashPx)
+        : [target];
+      for (const e of victims) {
+        this.applyOnHit(s, e, p.onHit);
+        this.dealDamage(s, e, p.damage, {});
+      }
+      if (p.bounce > 0) {
+        const hitIds = [...p.hitIds, target.id];
+        let next = null, best = Infinity;
+        for (const e of s.enemies) {
+          if (e.dead || e.leaked || hitIds.includes(e.id)) continue;
+          const dist = Math.hypot(e.x - target.x, e.y - target.y);
+          if (dist <= 1.5 * cfg.TILE && dist < best) { best = dist; next = e; }
+        }
+        if (next) s.projectiles.push({
+          x: target.x, y: target.y, targetId: next.id, speed: 420, kind: p.kind,
+          damage: p.damage * p.bounceDecay, splashPx: p.splashPx,
+          bounce: p.bounce - 1, bounceDecay: p.bounceDecay, onHit: p.onHit, hitIds,
+        });
+      }
     },
 
     checkWaveEnd(s) {
