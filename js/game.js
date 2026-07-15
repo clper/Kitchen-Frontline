@@ -188,6 +188,15 @@ var TD = globalThis.TD = globalThis.TD || {};
         if (this.rng() < chance) { gold *= 2; break; }
       }
       s.gold += gold;
+      const d = cfg.ENEMIES[e.type];
+      if (d.split) {
+        for (let i = 0; i < d.split.count; i++) {
+          const child = TD.enemies.make(d.split.type, s.nextId++);
+          child.x = e.x; child.y = e.y; child.wp = e.wp; child.traveled = e.traveled;
+          s.enemies.push(child);
+        }
+        this.emit(s, { type: 'split', x: e.x, y: e.y, count: d.split.count });
+      }
       this.emit(s, { type: 'kill', x: e.x, y: e.y, gold, enemyType: e.type });
     },
 
@@ -253,6 +262,19 @@ var TD = globalThis.TD = globalThis.TD || {};
     updateEnemies(s, dt) {
       for (const e of s.enemies) {
         if (e.dead || e.leaked) continue;
+        const def = cfg.ENEMIES[e.type];
+        if (def.summon) {
+          while (e.summonIdx < def.summon.thresholds.length &&
+                 e.hp / e.maxHp <= def.summon.thresholds[e.summonIdx]) {
+            for (let i = 0; i < def.summon.count; i++) {
+              const m = TD.enemies.make(def.summon.type, s.nextId++);
+              m.x = e.x; m.y = e.y; m.wp = e.wp; m.traveled = e.traveled;
+              s.enemies.push(m);
+            }
+            e.summonIdx++;
+            this.emit(s, { type: 'summon', x: e.x, y: e.y, count: def.summon.count });
+          }
+        }
         if (e.burnTime > 0) {
           e.burnTime -= dt;
           if (this.dealDamage(s, e, e.burnDps * dt, { pierce: true })) continue;
