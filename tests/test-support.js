@@ -63,6 +63,7 @@
     s.spawnQueue = []; s.enemies = [];
     TD.game.update(s, 0.05);                       // wavesCleared=1，2 波一回 → 不回
     assertEq(s.leaks, 5);
+    s.draftOptions = null;
     s.phase = 'COMBAT'; s.waveIndex = 1; s.spawnQueue = []; s.enemies = [];
     TD.game.update(s, 0.05);                       // wavesCleared=2 → 回 1
     assertEq(s.leaks, 4);

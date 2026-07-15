@@ -161,6 +161,25 @@ var TD = globalThis.TD = globalThis.TD || {};
     },
 
     skipPrep(s) { if (s.phase === 'PREP') this.startWave(s); },
+    pickCard(s, i) {
+      if (s.phase !== 'DRAFT' || !s.draftOptions || !s.draftOptions[i]) return false;
+      const c = s.draftOptions[i];
+      TD.cards.apply(s, c);
+      s.draftOptions = null;
+      s.phase = 'PREP'; s.prepLeft = cfg.PREP_TIME;
+      this.emit(s, { type: 'pick', card: c });
+      this.emit(s, { type: 'prep', next: s.waveIndex + 2 });
+      return true;
+    },
+    skipDraft(s) {
+      if (s.phase !== 'DRAFT') return false;
+      s.gold += cfg.DRAFT.skipGold;
+      s.draftOptions = null;
+      s.phase = 'PREP'; s.prepLeft = cfg.PREP_TIME;
+      this.emit(s, { type: 'pick', skipped: true, gold: cfg.DRAFT.skipGold });
+      this.emit(s, { type: 'prep', next: s.waveIndex + 2 });
+      return true;
+    },
     startWave(s) {
       s.waveIndex++;
       s.phase = 'COMBAT';
@@ -235,6 +254,7 @@ var TD = globalThis.TD = globalThis.TD || {};
 
     update(s, dt) {
       if (s.phase === 'WON' || s.phase === 'LOST') return s.events;
+      if (s.phase === 'DRAFT') return s.events;   // 抽卡中：整局冻结（time 也不推进）
       s.time += dt;
       if (s.phase === 'PREP') {
         s.prepLeft -= dt;
@@ -511,7 +531,11 @@ var TD = globalThis.TD = globalThis.TD || {};
       s.wavesCleared++;
       this.onWaveCleared(s);   // Task 5 实现产金/回血
       if (s.waveIndex >= cfg.WAVES.length - 1) { s.phase = 'WON'; this.emit(s, { type: 'won' }); }
-      else { s.phase = 'PREP'; s.prepLeft = cfg.PREP_TIME; this.emit(s, { type: 'prep', next: s.waveIndex + 2 }); }
+      else {
+        s.phase = 'DRAFT';
+        s.draftOptions = TD.cards.rollOptions(s);
+        this.emit(s, { type: 'draft', options: s.draftOptions });
+      }
     },
     onWaveCleared(s) {
       for (const t of s.towers) {
