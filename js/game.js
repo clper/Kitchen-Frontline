@@ -18,10 +18,20 @@ var TD = globalThis.TD = globalThis.TD || {};
         upgrades: { killGold: 0, priceMult: 1, reactionIntervalMult: 1, reactionPowerMult: 1,
                     ctrlDurationMult: 1, leakBonus: 0, towerStats: [] },
         draftOptions: null, slowWave: null,
+        seenTypes: {},
         waypoints: TD.enemies.buildWaypoints(),
       };
     },
     emit(s, ev) { s.events.push(ev); },
+
+    // 敌人入场统一入口：每种敌人每局首次登场发 seen 事件（图鉴消费）
+    addEnemy(s, e) {
+      s.enemies.push(e);
+      if (!s.seenTypes[e.type]) {
+        s.seenTypes[e.type] = true;
+        this.emit(s, { type: 'seen', enemy: e.type });
+      }
+    },
 
     // 起手：输出 1 + 燃料/基底 1 + 任意 1，互不重复
     rollOpening() {
@@ -280,7 +290,7 @@ var TD = globalThis.TD = globalThis.TD || {};
         for (let i = 0; i < d.split.count; i++) {
           const child = TD.enemies.make(d.split.type, s.nextId++);
           child.x = e.x; child.y = e.y; child.wp = e.wp; child.traveled = e.traveled;
-          s.enemies.push(child);
+          this.addEnemy(s, child);
         }
         this.emit(s, { type: 'split', x: e.x, y: e.y, count: d.split.count });
       }
@@ -300,7 +310,7 @@ var TD = globalThis.TD = globalThis.TD || {};
         const q = s.spawnQueue.shift();
         const e = TD.enemies.make(q.type, s.nextId++);
         e.x = s.waypoints[0].x; e.y = s.waypoints[0].y;
-        s.enemies.push(e);
+        this.addEnemy(s, e);
       }
       this.updateStatuses(s, dt);
       this.updateEnemies(s, dt);
@@ -358,7 +368,7 @@ var TD = globalThis.TD = globalThis.TD || {};
             for (let i = 0; i < def.summon.count; i++) {
               const m = TD.enemies.make(def.summon.type, s.nextId++);
               m.x = e.x; m.y = e.y; m.wp = e.wp; m.traveled = e.traveled;
-              s.enemies.push(m);
+              this.addEnemy(s, m);
             }
             e.summonIdx++;
             this.emit(s, { type: 'summon', x: e.x, y: e.y, count: def.summon.count });
