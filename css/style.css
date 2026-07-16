@@ -1,0 +1,137 @@
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  min-height: 100vh; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 50% 20%, #4a3728, #2b1f16 70%);
+  font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+  user-select: none;
+}
+#wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px; }
+#hud { display: flex; align-items: center; gap: 18px; color: #ffe9c9; font-size: 20px; font-weight: 600;
+  width: 768px; max-width: 100%; }
+.stat { background: rgba(0,0,0,0.35); padding: 6px 14px; border-radius: 999px; }
+.stat.pop { animation: pop 0.25s; }
+@keyframes pop { 50% { transform: scale(1.25); } }
+#startBtn { margin-left: auto; font-size: 18px; padding: 8px 22px; border: none; border-radius: 999px;
+  background: linear-gradient(#ffb347, #ff8c1a); color: #4a2800; font-weight: 700; cursor: pointer;
+  box-shadow: 0 4px 0 #c96a00; transition: transform 0.1s; }
+#startBtn:hover { transform: translateY(-2px); }
+#startBtn:active { transform: translateY(2px); box-shadow: 0 1px 0 #c96a00; }
+#pauseBtn { font-size: 18px; padding: 8px 18px; border: none; border-radius: 999px;
+  background: linear-gradient(#7fa7d8, #4a6fa5); color: #fff; font-weight: 700; cursor: pointer;
+  box-shadow: 0 4px 0 #33507a; transition: transform 0.1s; }
+#pauseBtn:hover { transform: translateY(-2px); }
+#pauseBtn:active { transform: translateY(2px); box-shadow: 0 1px 0 #33507a; }
+#muteBtn { font-size: 18px; width: 44px; height: 44px; border: none; border-radius: 50%; cursor: pointer;
+  background: rgba(0,0,0,0.35); color: #fff; transition: transform 0.1s; }
+#muteBtn:hover { transform: translateY(-2px); background: rgba(0,0,0,0.5); }
+#pauseMask { position: absolute; inset: 0; background: rgba(20,12,6,0.6);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  font-size: 42px; font-weight: 800; color: #ffe9c9; text-shadow: 0 4px 12px rgba(0,0,0,0.6); }
+#pauseMask span { font-size: 15px; font-weight: 600; opacity: 0.7; }
+#pauseMask.hidden { display: none; }
+#sellBtn { position: absolute; transform: translate(-50%, 0); font-size: 14px; font-weight: 700;
+  padding: 5px 14px; border: none; border-radius: 999px; cursor: pointer;
+  background: linear-gradient(#ff8f8f, #e05252); color: #fff; box-shadow: 0 3px 0 #a33030, 0 4px 10px rgba(0,0,0,0.4); }
+#sellBtn:hover { filter: brightness(1.1); }
+#sellBtn.hidden { display: none; }
+#canvasBox { position: relative; border-radius: 14px; overflow: hidden; box-shadow: 0 16px 48px rgba(0,0,0,0.5); }
+canvas { display: block; }
+#towerBar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; width: 768px; max-width: 100%; }
+.towerCard { display: flex; flex-direction: column; align-items: center; gap: 1px; width: 68px; padding: 6px 0 5px;
+  border: 2px solid transparent; border-radius: 10px; background: #fff8ec; cursor: pointer;
+  box-shadow: 0 3px 0 #d8c7a8, 0 5px 10px rgba(0,0,0,0.35); transition: transform 0.12s, border-color 0.12s; }
+.towerCard:hover { transform: translateY(-3px); }
+.towerCard.selected { border-color: #ff8c1a; transform: translateY(-5px); }
+.towerCard.disabled { filter: grayscale(0.9) brightness(0.75); cursor: not-allowed; }
+.towerCard .emoji { font-size: 22px; }
+.towerCard .tname { font-size: 12px; color: #5a4632; font-weight: 700; }
+.towerCard .cost { font-size: 11px; color: #a0722d; }
+.towerCard.shake { animation: shake 0.3s; }
+@keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+#hint { text-align: center; color: rgba(255,233,201,0.55); font-size: 13px; }
+#banner { position: absolute; top: 38%; left: 0; right: 0; text-align: center; font-size: 40px; font-weight: 800;
+  color: #fff; text-shadow: 0 4px 12px rgba(0,0,0,0.6); pointer-events: none; opacity: 0; }
+#banner.anim { animation: bannerIn 2.2s forwards; }
+@keyframes bannerIn { 0% { opacity: 0; transform: scale(0.6); } 15% { opacity: 1; transform: scale(1.08); }
+  25% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
+#overlay { position: absolute; inset: 0; background: rgba(20,12,6,0.72); display: flex; align-items: center; justify-content: center; }
+#overlay.hidden, #banner.hidden { display: none; }
+#overlayCard { background: #fff8ec; border-radius: 18px; padding: 36px 52px; text-align: center;
+  animation: cardIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
+@keyframes cardIn { from { transform: scale(0.6); opacity: 0; } }
+#overlayTitle { font-size: 34px; font-weight: 800; color: #4a2f16; margin-bottom: 8px; }
+#overlayDesc { font-size: 16px; color: #7a6249; margin-bottom: 22px; }
+#restartBtn { font-size: 18px; padding: 10px 30px; border: none; border-radius: 999px;
+  background: linear-gradient(#6fd96f, #3cab3c); color: #fff; font-weight: 700; cursor: pointer; box-shadow: 0 4px 0 #2a7d2a; }
+#toasts { position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+  display: flex; flex-direction: column; gap: 8px; pointer-events: none; align-items: center; }
+.toast { background: rgba(30,20,10,0.85); color: #ffe9c9; padding: 10px 22px; border-radius: 999px;
+  font-size: 16px; font-weight: 600; animation: toastIn 3.2s forwards; white-space: nowrap; }
+.toast.gold { background: linear-gradient(90deg, #b8860b, #ffd700, #b8860b); color: #3a2800; }
+@keyframes toastIn { 0% { opacity: 0; transform: translateY(-16px); } 8% { opacity: 1; transform: none; }
+  85% { opacity: 1; } 100% { opacity: 0; } }
+
+#draftOverlay { position: absolute; inset: 0; background: rgba(20,12,6,0.78);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
+#draftOverlay.hidden { display: none; }
+#draftTitle { font-size: 24px; font-weight: 800; color: #ffe9c9; text-shadow: 0 3px 10px rgba(0,0,0,0.6); }
+#draftCards { display: flex; gap: 18px; }
+.draftCard { width: 150px; min-height: 190px; border-radius: 14px; background: #fff8ec; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 10px;
+  border: 3px solid #cbb694; box-shadow: 0 8px 20px rgba(0,0,0,0.45);
+  transform: rotateY(90deg); animation: flipIn 0.35s forwards; transition: transform 0.12s, box-shadow 0.12s; }
+.draftCard:nth-child(2) { animation-delay: 0.12s; }
+.draftCard:nth-child(3) { animation-delay: 0.24s; }
+@keyframes flipIn { to { transform: rotateY(0); } }
+.draftCard:hover { transform: translateY(-6px) !important; box-shadow: 0 14px 28px rgba(0,0,0,0.55); }
+.draftCard .dEmoji { font-size: 44px; }
+.draftCard .dName { font-size: 17px; font-weight: 800; color: #4a2f16; }
+.draftCard .dDesc { font-size: 12px; color: #7a6249; text-align: center; line-height: 1.5; }
+.draftCard .dTag { font-size: 11px; font-weight: 700; padding: 2px 10px; border-radius: 999px; }
+.draftCard.rare { border-color: #5b9bd5; box-shadow: 0 0 14px rgba(91,155,213,0.55), 0 8px 20px rgba(0,0,0,0.45); }
+.draftCard.rare .dTag { background: #dbe9f6; color: #2e6da4; }
+.draftCard.legend { border-color: #ffd166; box-shadow: 0 0 20px rgba(255,209,102,0.75), 0 8px 20px rgba(0,0,0,0.45); }
+.draftCard.legend .dTag { background: linear-gradient(90deg, #ffe9a8, #ffd166); color: #7a5200; }
+.draftCard.common .dTag { background: #eee5d6; color: #6b5b45; }
+#draftSkip { font-size: 15px; padding: 8px 24px; border: none; border-radius: 999px; cursor: pointer;
+  background: rgba(255,255,255,0.14); color: #ffe9c9; font-weight: 700; }
+#draftSkip:hover { background: rgba(255,255,255,0.24); }
+
+/* ===== 里程碑 3：新手引导气泡 + 图鉴 ===== */
+#codexBtn { font-size: 18px; width: 44px; height: 44px; border: none; border-radius: 50%; cursor: pointer;
+  background: rgba(0,0,0,0.35); color: #fff; transition: transform 0.1s; }
+#codexBtn:hover { transform: translateY(-2px); background: rgba(0,0,0,0.5); }
+
+#tutorialTip { position: absolute; top: 56px; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 10px; max-width: 92%;
+  background: rgba(30,20,10,0.92); border: 2px solid #ffb347; color: #ffe9c9;
+  padding: 10px 14px 10px 20px; border-radius: 999px; font-size: 15px; font-weight: 600;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.5); z-index: 15; animation: tipIn 0.3s; }
+#tutorialTip.hidden { display: none; }
+@keyframes tipIn { from { opacity: 0; transform: translate(-50%, -10px); } }
+#tutorialClose { border: none; background: rgba(255,255,255,0.15); color: #ffe9c9; cursor: pointer;
+  width: 24px; height: 24px; border-radius: 50%; font-size: 14px; line-height: 1; }
+#tutorialClose:hover { background: rgba(255,255,255,0.3); }
+
+#overlay { z-index: 30; }   /* 结算层永远压过图鉴 */
+#codexOverlay { position: absolute; inset: 0; background: rgba(20,12,6,0.88); z-index: 20;
+  display: flex; flex-direction: column; padding: 16px 20px; gap: 12px; }
+#codexOverlay.hidden { display: none; }
+#codexHead { display: flex; align-items: center; gap: 12px; }
+#codexTabs { display: flex; gap: 8px; }
+.codexTab { font-size: 14px; font-weight: 700; padding: 6px 16px; border: none; border-radius: 999px;
+  cursor: pointer; background: rgba(255,255,255,0.12); color: #ffe9c9; }
+.codexTab.active { background: linear-gradient(#ffb347, #ff8c1a); color: #4a2800; }
+#codexProgress { margin-left: auto; color: rgba(255,233,201,0.7); font-size: 13px; font-weight: 600; }
+#codexClose { border: none; background: rgba(255,255,255,0.15); color: #ffe9c9; cursor: pointer;
+  width: 28px; height: 28px; border-radius: 50%; font-size: 16px; line-height: 1; }
+#codexClose:hover { background: rgba(255,255,255,0.3); }
+#codexGrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; overflow-y: auto; align-content: start; }
+.codexCard { background: #fff8ec; border: 2px solid #cbb694; border-radius: 12px; padding: 10px 8px;
+  display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.codexCard.locked { filter: grayscale(0.9) brightness(0.8); }
+.codexCard.legendCard { border-color: #ffd166; box-shadow: 0 0 12px rgba(255,209,102,0.6); }
+.codexCard .cEmoji { font-size: 30px; }
+.codexCard .cName { font-size: 13px; font-weight: 800; color: #4a2f16; }
+.codexCard .cCombo { font-size: 13px; }
+.codexCard .cDesc { font-size: 11px; color: #7a6249; line-height: 1.45; }
