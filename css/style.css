@@ -21,6 +21,9 @@ body {
   box-shadow: 0 4px 0 #33507a; transition: transform 0.1s; }
 #pauseBtn:hover { transform: translateY(-2px); }
 #pauseBtn:active { transform: translateY(2px); box-shadow: 0 1px 0 #33507a; }
+#muteBtn { font-size: 18px; width: 44px; height: 44px; border: none; border-radius: 50%; cursor: pointer;
+  background: rgba(0,0,0,0.35); color: #fff; transition: transform 0.1s; }
+#muteBtn:hover { transform: translateY(-2px); background: rgba(0,0,0,0.5); }
 #pauseMask { position: absolute; inset: 0; background: rgba(20,12,6,0.6);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
   font-size: 42px; font-weight: 800; color: #ffe9c9; text-shadow: 0 4px 12px rgba(0,0,0,0.6); }

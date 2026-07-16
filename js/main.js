@@ -27,9 +27,29 @@ var TD = globalThis.TD = globalThis.TD || {};
     TD.ui.banner('布置厨房，迎接饿货！');
   }
 
+  // 事件 → 音效名（特殊分支在 playFor 里处理）
+  const EVENT_SOUND = {
+    place: 'place', sell: 'sell', cakeGold: 'coin', income: 'coin',
+    flame: 'flame', freeze: 'freeze', volley: 'volley', pizza: 'pizza',
+    knock: 'knock', decoy: 'decoy', leak: 'leak', heal: 'heal',
+    draft: 'draft', wavestart: 'wavestart', won: 'won', lost: 'lost', summon: 'summon',
+  };
+  function playFor(ev) {
+    if (ev.type === 'kill') { TD.audio.play('kill'); TD.audio.play('coin'); return; }
+    if (ev.type === 'hotpot') { TD.audio.play(ev.mode === 'ice' ? 'hotpotIce' : 'hotpotFire'); return; }
+    if (ev.type === 'discover') { TD.audio.play(ev.legend ? 'legendMoment' : ev.hidden ? 'hiddenDiscover' : 'discover'); return; }
+    if (ev.type === 'pick') {
+      if (ev.skipped) { TD.audio.play('coin'); return; }
+      TD.audio.play(ev.card.rarity === 'legend' ? 'legendMoment' : ev.card.rarity === 'rare' ? 'rarePick' : 'pick');
+      return;
+    }
+    if (EVENT_SOUND[ev.type]) TD.audio.play(EVENT_SOUND[ev.type]);
+  }
+
   function handleEvents(events) {
     const canvas = document.getElementById('game');
     for (const ev of events) {
+      playFor(ev);
       switch (ev.type) {
         case 'place': {
           const t = ev.tower;
@@ -161,6 +181,12 @@ var TD = globalThis.TD = globalThis.TD || {};
     document.addEventListener('keydown', ev => {
       if (ev.code === 'Space') { ev.preventDefault(); togglePause(); }
     });
+    // 音效：静音按钮 + 首次用户手势初始化 AudioContext（浏览器自动播放策略）
+    const mb = document.getElementById('muteBtn');
+    mb.onclick = () => { TD.audio.init(); TD.audio.toggleMute(); mb.blur(); };
+    TD.audio.updateBtn();
+    document.addEventListener('pointerdown', () => TD.audio.init(), { once: true });
+    document.addEventListener('keydown', () => TD.audio.init(), { once: true });
     newGame();
     requestAnimationFrame(loop);
   });
