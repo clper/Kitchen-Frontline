@@ -63,3 +63,12 @@
     assert(cfg.ENEMIES.boss.immune.includes('decoy') && cfg.ENEMIES.boss.immune.includes('knock'));
   });
 })();
+
+(function () {
+  test('图鉴文案：食材/配方/敌人每条都有非空 desc', () => {
+    const c = TD.config;
+    assert(Object.values(c.TOWERS).every(d => typeof d.desc === 'string' && d.desc.length > 0), '食材缺 desc');
+    assert(c.RECIPES.every(r => typeof r.desc === 'string' && r.desc.length > 0), '配方缺 desc');
+    assert(Object.values(c.ENEMIES).every(d => typeof d.desc === 'string' && d.desc.length > 0), '敌人缺 desc');
+  });
+})();
