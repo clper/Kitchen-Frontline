@@ -13,7 +13,7 @@ globalThis.assertEq = function (actual, expected, msg) {
 };
 
 // 按依赖顺序加载逻辑层（这些文件不得依赖 DOM）
-for (const f of ['config', 'grid', 'enemies', 'towers', 'effects', 'cards', 'game']) {
+for (const f of ['config', 'grid', 'enemies', 'towers', 'effects', 'cards', 'game', 'codex']) {
   const p = path.join(__dirname, '..', 'js', f + '.js');
   if (fs.existsSync(p)) require(p);
 }
