@@ -121,7 +121,7 @@ var TD = globalThis.TD = globalThis.TD || {};
         };
       }
       this.applyModifiers(s);   // Task 3 实现，本任务为空壳
-      // 升级词条：towerStat（在修饰配方之后、盐光环之前）
+      // 升级词条：towerStat（在修饰配方与盐光环之后；盐作用于 dmgMult，与此处 attack 数值互不依赖，顺序无碍）
       for (const t of s.towers) {
         if (!t.eff.attack) continue;
         const d = cfg.TOWERS[t.type];

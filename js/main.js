@@ -10,7 +10,10 @@ var TD = globalThis.TD = globalThis.TD || {};
     document.getElementById('pauseBtn').textContent = manualPause ? '▶ 继续' : '⏸ 暂停';
     document.getElementById('pauseMask').classList.toggle('hidden', !manualPause);
   }
-  function togglePause() { manualPause = !manualPause; applyPause(); }
+  function togglePause() {
+    if (state && state.phase === 'DRAFT') return;   // 抽卡中仿真本就冻结，暂停徒增"卡死"假象
+    manualPause = !manualPause; applyPause();
+  }
 
   function newGame() {
     state = TD.game.create();
