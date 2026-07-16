@@ -12,7 +12,7 @@ TD.config = {
     for (let c = 3; c <= 11; c++) p.push([c, 5]);  // 第 5 行向右出口
     return p;
   })(),
-  START_GOLD: 160,
+  START_GOLD: 250,
   SELL_RATE: 0.7,   // 卖塔返还造价比例
   LEAK_LIMIT: 10,
   PREP_TIME: 8,
