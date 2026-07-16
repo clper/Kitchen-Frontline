@@ -3,7 +3,7 @@ var TD = globalThis.TD = globalThis.TD || {};
 (function () {
   const cfg = TD.config;
   const $ = id => document.getElementById(id);
-  TD.uiState = { selectedType: null, hoverCell: null, selectedTowerId: null };
+  TD.uiState = { selectedType: null, hoverCell: null, selectedTowerId: null, codexOpen: false, codexTab: 'recipes' };
 
   TD.ui = {
     state: null,
@@ -12,6 +12,7 @@ var TD = globalThis.TD = globalThis.TD || {};
       TD.uiState.selectedType = null; TD.uiState.hoverCell = null;
       this.selectTower(null);
       this.hideDraft();
+      this.hideCodex();
       this.rebuildBar();
       this.refreshBar();
     },
@@ -61,7 +62,10 @@ var TD = globalThis.TD = globalThis.TD || {};
         TD.uiState.selectedType = null; this.selectTower(null); this.refreshBar();
       });
       document.addEventListener('keydown', ev => {
-        if (ev.key === 'Escape') { TD.uiState.selectedType = null; this.selectTower(null); this.refreshBar(); }
+        if (ev.key === 'Escape') {
+          if (TD.uiState.codexOpen) { this.hideCodex(); return; }
+          TD.uiState.selectedType = null; this.selectTower(null); this.refreshBar();
+        }
       });
 
       $('sellBtn').onclick = () => {
@@ -74,6 +78,15 @@ var TD = globalThis.TD = globalThis.TD || {};
       };
       $('startBtn').onclick = () => TD.game.skipPrep(this.state);
       $('draftSkip').onclick = () => TD.game.skipDraft(this.state);
+      $('codexBtn').onclick = () => {
+        if (TD.uiState.codexOpen) this.hideCodex(); else this.showCodex();
+        $('codexBtn').blur();
+      };
+      $('codexClose').onclick = () => this.hideCodex();
+      document.querySelectorAll('.codexTab').forEach(b => {
+        b.onclick = () => { TD.uiState.codexTab = b.dataset.tab; this.renderCodex(); };
+      });
+      $('tutorialClose').onclick = () => TD.tutorial.skip();
       $('restartBtn').onclick = onRestart;
     },
 
@@ -131,6 +144,38 @@ var TD = globalThis.TD = globalThis.TD || {};
       $('draftOverlay').classList.remove('hidden');
     },
     hideDraft() { $('draftOverlay').classList.add('hidden'); },
+    showCodex() {
+      TD.uiState.codexOpen = true;
+      this.renderCodex();
+      $('codexOverlay').classList.remove('hidden');
+    },
+    hideCodex() {
+      TD.uiState.codexOpen = false;
+      $('codexOverlay').classList.add('hidden');
+    },
+    renderCodex() {
+      const d = TD.codex.data(this.state);
+      const tab = TD.uiState.codexTab;
+      document.querySelectorAll('.codexTab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      $('codexProgress').textContent = tab === 'recipes' ? '已发现 ' + d.recipeFound + ' / ' + d.recipeTotal : '';
+      const grid = $('codexGrid');
+      grid.innerHTML = '';
+      const items = tab === 'recipes' ? d.recipes : tab === 'ingredients' ? d.ingredients : d.enemies;
+      for (const it of items) {
+        const el = document.createElement('div');
+        el.className = 'codexCard'
+          + (it.discovered === false ? ' locked' : '')
+          + (it.legend && it.discovered ? ' legendCard' : '');
+        let html = '<span class="cEmoji">' + it.emoji + '</span>'
+                 + '<span class="cName">' + it.name + '</span>';
+        if (tab === 'recipes' && it.combo) html += '<span class="cCombo">' + it.combo.join(' + ') + '</span>';
+        if (tab === 'ingredients') html += '<span class="cCombo">💰' + it.cost + '</span>';
+        html += '<span class="cDesc">' + it.desc + '</span>';
+        el.innerHTML = html;
+        if (tab === 'ingredients') el.style.borderColor = it.color;
+        grid.appendChild(el);
+      }
+    },
 
     sync(s) {
       $('gold').textContent = '💰 ' + Math.floor(s.gold);

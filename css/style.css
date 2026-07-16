@@ -96,3 +96,42 @@ canvas { display: block; }
 #draftSkip { font-size: 15px; padding: 8px 24px; border: none; border-radius: 999px; cursor: pointer;
   background: rgba(255,255,255,0.14); color: #ffe9c9; font-weight: 700; }
 #draftSkip:hover { background: rgba(255,255,255,0.24); }
+
+/* ===== 里程碑 3：新手引导气泡 + 图鉴 ===== */
+#codexBtn { font-size: 18px; width: 44px; height: 44px; border: none; border-radius: 50%; cursor: pointer;
+  background: rgba(0,0,0,0.35); color: #fff; transition: transform 0.1s; }
+#codexBtn:hover { transform: translateY(-2px); background: rgba(0,0,0,0.5); }
+
+#tutorialTip { position: absolute; top: 56px; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 10px; max-width: 92%;
+  background: rgba(30,20,10,0.92); border: 2px solid #ffb347; color: #ffe9c9;
+  padding: 10px 14px 10px 20px; border-radius: 999px; font-size: 15px; font-weight: 600;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.5); z-index: 15; animation: tipIn 0.3s; }
+#tutorialTip.hidden { display: none; }
+@keyframes tipIn { from { opacity: 0; transform: translate(-50%, -10px); } }
+#tutorialClose { border: none; background: rgba(255,255,255,0.15); color: #ffe9c9; cursor: pointer;
+  width: 24px; height: 24px; border-radius: 50%; font-size: 14px; line-height: 1; }
+#tutorialClose:hover { background: rgba(255,255,255,0.3); }
+
+#overlay { z-index: 30; }   /* 结算层永远压过图鉴 */
+#codexOverlay { position: absolute; inset: 0; background: rgba(20,12,6,0.88); z-index: 20;
+  display: flex; flex-direction: column; padding: 16px 20px; gap: 12px; }
+#codexOverlay.hidden { display: none; }
+#codexHead { display: flex; align-items: center; gap: 12px; }
+#codexTabs { display: flex; gap: 8px; }
+.codexTab { font-size: 14px; font-weight: 700; padding: 6px 16px; border: none; border-radius: 999px;
+  cursor: pointer; background: rgba(255,255,255,0.12); color: #ffe9c9; }
+.codexTab.active { background: linear-gradient(#ffb347, #ff8c1a); color: #4a2800; }
+#codexProgress { margin-left: auto; color: rgba(255,233,201,0.7); font-size: 13px; font-weight: 600; }
+#codexClose { border: none; background: rgba(255,255,255,0.15); color: #ffe9c9; cursor: pointer;
+  width: 28px; height: 28px; border-radius: 50%; font-size: 16px; line-height: 1; }
+#codexClose:hover { background: rgba(255,255,255,0.3); }
+#codexGrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; overflow-y: auto; align-content: start; }
+.codexCard { background: #fff8ec; border: 2px solid #cbb694; border-radius: 12px; padding: 10px 8px;
+  display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.codexCard.locked { filter: grayscale(0.9) brightness(0.8); }
+.codexCard.legendCard { border-color: #ffd166; box-shadow: 0 0 12px rgba(255,209,102,0.6); }
+.codexCard .cEmoji { font-size: 30px; }
+.codexCard .cName { font-size: 13px; font-weight: 800; color: #4a2f16; }
+.codexCard .cCombo { font-size: 13px; }
+.codexCard .cDesc { font-size: 11px; color: #7a6249; line-height: 1.45; }

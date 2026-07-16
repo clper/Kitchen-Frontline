@@ -14,6 +14,7 @@
       <button id="startBtn">开饭！🍳</button>
       <button id="pauseBtn" title="暂停/继续（空格）">⏸ 暂停</button>
       <button id="muteBtn" title="声音开关">🔊</button>
+      <button id="codexBtn" title="图鉴">📖</button>
     </div>
     <div id="canvasBox">
       <canvas id="game"></canvas>
@@ -28,10 +29,23 @@
         </div>
       </div>
       <div id="toasts"></div>
+      <div id="tutorialTip" class="hidden"><span id="tutorialText"></span><button id="tutorialClose">×</button></div>
       <div id="draftOverlay" class="hidden">
         <div id="draftTitle">🃏 这波守住了，选一张犒劳自己</div>
         <div id="draftCards"></div>
         <button id="draftSkip">跳过，换 💰30</button>
+      </div>
+      <div id="codexOverlay" class="hidden">
+        <div id="codexHead">
+          <div id="codexTabs">
+            <button class="codexTab active" data-tab="recipes">📜 配方</button>
+            <button class="codexTab" data-tab="ingredients">🥬 食材</button>
+            <button class="codexTab" data-tab="enemies">😋 敌人</button>
+          </div>
+          <span id="codexProgress"></span>
+          <button id="codexClose">×</button>
+        </div>
+        <div id="codexGrid"></div>
       </div>
     </div>
     <div id="towerBar"></div>

@@ -12,6 +12,7 @@ var TD = globalThis.TD = globalThis.TD || {};
   }
   function togglePause() {
     if (state && state.phase === 'DRAFT') return;   // 抽卡中仿真本就冻结，暂停徒增"卡死"假象
+    if (TD.uiState.codexOpen) return;               // 图鉴打开时同理
     manualPause = !manualPause; applyPause();
   }
 
@@ -25,6 +26,7 @@ var TD = globalThis.TD = globalThis.TD || {};
     applyPause();
     TD.ui.sync(state);
     TD.ui.banner('布置厨房，迎接饿货！');
+    TD.tutorial.start(state);
   }
 
   // 事件 → 音效名（特殊分支在 playFor 里处理）
@@ -47,8 +49,10 @@ var TD = globalThis.TD = globalThis.TD || {};
   }
 
   function handleEvents(events) {
+    TD.codex.consume(events);
     const canvas = document.getElementById('game');
     for (const ev of events) {
+      TD.tutorial.onEvent(ev, state);
       playFor(ev);
       switch (ev.type) {
         case 'place': {
@@ -159,7 +163,7 @@ var TD = globalThis.TD = globalThis.TD || {};
   function loop(ts) {
     const dt = Math.min(0.05, (ts - last) / 1000 || 0);
     last = ts;
-    if (!paused) {
+    if (!paused && !TD.uiState.codexOpen) {
       time += dt;
       const events = TD.game.update(state, dt);
       handleEvents(events);
